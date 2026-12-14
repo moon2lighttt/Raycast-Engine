@@ -1,6 +1,7 @@
 #include <SDL.h>
 #include <math.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #define mapWidth 24
@@ -65,7 +66,7 @@ int main(int argc, char **args) {
     printf("SDL couldn't initialize! SDL_Error: %s\n", SDL_GetError());
     return EXIT_FAILURE;
   }
-  
+
   // Create window
   window = SDL_CreateWindow("RaycastEngine", SDL_WINDOWPOS_UNDEFINED,
                             SDL_WINDOWPOS_UNDEFINED, SCREEN_WIDTH,
@@ -90,10 +91,11 @@ int main(int argc, char **args) {
 
   SDL_Event event;
   bool quit = false;
+  bool debugMode = true;
 
   // Game loop
   while (!quit) {
-    
+
     // Process game events
     while (SDL_PollEvent(&event)) {
       if (event.type == SDL_QUIT) {
@@ -101,18 +103,19 @@ int main(int argc, char **args) {
       }
     }
 
-    if (quit) break;
+    if (quit)
+      break;
 
     // temporary clean screen with white color (for testing purposes)
-    SDL_FillRect(screenSurface, NULL, SDL_MapRGB(screenSurface->format, 0xFF, 0xFF, 0xFF));
+    SDL_FillRect(screenSurface, NULL,
+                 SDL_MapRGB(screenSurface->format, 0xFF, 0xFF, 0xFF));
 
     // Clear frameBuffer
 
     // Calculate player pos
 
-
     // Calculating ray position and direction for each x-stripe on computer
-    // screen (Render frame)
+    // screen - (Render one frame)
     for (int x = 0; x < SCREEN_WIDTH; ++x) {
       double cameraX = 2 * x / (double)SCREEN_WIDTH - 1;
       double rayDirX = dirX + planeX * cameraX;
@@ -126,12 +129,8 @@ int main(int argc, char **args) {
       double sideDistX;
       double sideDistY;
 
-      double deltaDistX =
-          (rayDirX == 0) ? 1e30
-                         : sqrt(1 + (rayDirY * rayDirY) / (rayDirX * rayDirX));
-      double deltaDistY =
-          (rayDirY == 0) ? 1e30
-                         : sqrt(1 + (rayDirX * rayDirX) / (rayDirY * rayDirY));
+      double deltaDistX = (rayDirX == 0) ? 1e30 : 1.0 / fabs(rayDirX);
+      double deltaDistY = (rayDirY == 0) ? 1e30 : 1.0 / fabs(rayDirY);
 
       int stepX;
       int stepY;
@@ -139,12 +138,66 @@ int main(int argc, char **args) {
       int hit = 0;
       int side;
 
-      // Before DDA algorithm, we need to
+      if (rayDirX < 0) {
+        stepX = -1;
+        sideDistX = (posX - mapX) * deltaDistX;
+      } else {
+        stepX = 1;
+        sideDistX = (mapX + 1.0 - posX) * deltaDistX;
+      }
+
+      if (rayDirY < 0) {
+        stepY = -1;
+        sideDistY = (posY - mapY) * deltaDistY;
+      } else {
+        stepY = 1;
+        sideDistY = (mapY + 1.0 - posY) * deltaDistY;
+      }
+
+      // Perform DDA
+      while (hit == 0) {
+        if (sideDistX < sideDistY) {
+          sideDistX += deltaDistX;
+          mapX += stepX;
+          side = 0;
+        } else {
+          sideDistY += deltaDistY;
+          mapY += stepY;
+          side = 1;
+        }
+
+        // For undefined behavior
+        if (mapX < 0 || mapX >= mapWidth || mapY < 0 || mapY >= mapHeight) {
+          break;
+        }
+
+        if (worldMap[mapY][mapX] > 0)
+          hit = 1;
+      }
+
+      if (!hit)
+        continue;
+
+      // Wall projection
+      double perpWallDist;
+
+      if (side == 0) {
+        perpWallDist = sideDistX - deltaDistX;
+      } else {
+        perpWallDist = sideDistY - deltaDistY;
+      }
+
+      if (debugMode && (x == 0 || x == 160 || x == 320 || x == 480 || x == 639)) {
+        printf("x = %d | cell = (%d, %d) | wall = %d | "
+               "side = %d | distance = %.4f\n",
+               x, mapX, mapY, worldMap[mapY][mapX], side, perpWallDist);
+      }
     }
 
-    // Present frame 
-    SDL_UpdateWindowSurface(window);
+    debugMode = false;
 
+    // Present frame
+    SDL_UpdateWindowSurface(window);
   }
 
   // Clean up and quit SDL
