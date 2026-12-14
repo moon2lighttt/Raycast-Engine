@@ -134,16 +134,27 @@ int main(int argc, char **args) {
   // Movement parameters
   const double moveSpeed = 3.0;
   const double rotationSpeed = 2.0;
+  const double mouseSensitivity = 0.0025;
+
+  bool mouseEnabled = SDL_SetRelativeMouseMode(SDL_TRUE) == 0;
+
+  if (!mouseEnabled) {
+    fprintf(stderr, "Relative mouse mode failed: %s\n", SDL_GetError());
+  }
 
   // Game loop
   while (!quit) {
+    double mouseDX = 0.0;
 
     // Process game events
     while (SDL_PollEvent(&event)) {
-
+    
       // Quit event
       if (event.type == SDL_QUIT) {
         quit = true;
+      }
+      else if (mouseEnabled && event.type == SDL_MOUSEMOTION) {
+        mouseDX += event.motion.xrel;
       }
     }
 
@@ -167,9 +178,9 @@ int main(int argc, char **args) {
 
     int turn = keys[SDL_SCANCODE_LEFT] - keys[SDL_SCANCODE_RIGHT];
 
-    double angle = turn * rotationSpeed * deltaTime;
+    double angle = turn * rotationSpeed * deltaTime - mouseDX * mouseSensitivity;
 
-    if (turn != 0) {
+    if (angle != 0.0) {
       double c = cos(angle);
       double s = sin(angle);
 
@@ -347,6 +358,7 @@ int main(int argc, char **args) {
 
   // Clean up and quit SDL
   SDL_FreeSurface(frame);
+  if (mouseEnabled) SDL_SetRelativeMouseMode(SDL_FALSE);
   SDL_DestroyWindow(window);
   SDL_Quit();
 
