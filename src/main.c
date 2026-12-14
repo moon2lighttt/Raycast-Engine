@@ -1,6 +1,7 @@
 #include <SDL.h>
 #include <math.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -89,8 +90,26 @@ int main(int argc, char **args) {
     return EXIT_FAILURE;
   }
 
+  // Create a framebuffer to store pixel data
+  static uint32_t framebuffer[SCREEN_HEIGHT][SCREEN_WIDTH];
+
+  SDL_Surface *frame = SDL_CreateRGBSurfaceWithFormatFrom(
+      framebuffer, SCREEN_WIDTH, SCREEN_HEIGHT, 32, sizeof framebuffer[0],
+      SDL_PIXELFORMAT_ARGB8888);
+
+  if (frame == NULL) {
+    printf("Could not create framebuffer surface! SDL_Error: %s\n",
+           SDL_GetError());
+
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+
+    return EXIT_FAILURE;
+  }
+
   SDL_Event event;
   bool quit = false;
+  int status = EXIT_SUCCESS;
   bool debugMode = true;
 
   // Game loop
@@ -106,9 +125,18 @@ int main(int argc, char **args) {
     if (quit)
       break;
 
-    // temporary clean screen with white color (for testing purposes)
-    SDL_FillRect(screenSurface, NULL,
-                 SDL_MapRGB(screenSurface->format, 0xFF, 0xFF, 0xFF));
+    // Draw sky and floor
+    for (int y = 0; y < SCREEN_HEIGHT; ++y) {
+      uint32_t color = y < SCREEN_HEIGHT / 2 ? 0xFF202C40 : 0xFF494551;
+      for (int x = 0; x < SCREEN_WIDTH; ++x) {
+        framebuffer[y][x] = color;
+      }
+    }
+
+    /* temporary clean screen with white color (for testing purposes)
+    SDL_FillRect(screenSurface, NULL, SDL_MapRGB(screenSurface->format, 0xFF,
+    0xFF, 0xFF));
+    */
 
     // Clear frameBuffer
 
@@ -187,7 +215,48 @@ int main(int argc, char **args) {
         perpWallDist = sideDistY - deltaDistY;
       }
 
-      if (debugMode && (x == 0 || x == 160 || x == 320 || x == 480 || x == 639)) {
+      if (perpWallDist <= 0.0)
+        continue;
+
+      // Calculate height of line to draw on screen
+      int lineHeight = perpWallDist < 1.0 ? SCREEN_HEIGHT
+                                          : (int)(SCREEN_HEIGHT / perpWallDist);
+
+      int drawStart = (SCREEN_HEIGHT - lineHeight) / 2;
+      int drawEnd = drawStart + lineHeight;
+
+      uint32_t color;
+
+      switch (worldMap[mapY][mapX]) {
+      case 1:
+        color = 0xFF9c311c; // Red
+        break;
+      case 2:
+        color = 0xFF3a9449; // Green
+        break;
+      case 3:
+        color = 0xFF5ea5cc; // Blue
+        break;
+      case 4:
+        color = 0xFFedd011; // Yellow
+        break;
+      default:
+        color = 0xFFded145; // White
+        break;
+      }
+
+      // Darken color for y-side walls to create a shading effect
+      if (side == 1) {
+        color = 0xFF000000u | ((color >> 1) & 0x007F7F7Fu);
+      }
+
+      // Drawing the colored vertical stripe of the wall
+      for (int y = drawStart; y < drawEnd; y++) {
+        framebuffer[y][x] = color;
+      }
+
+      if (debugMode &&
+          (x == 0 || x == 160 || x == 320 || x == 480 || x == 639)) {
         printf("x = %d | cell = (%d, %d) | wall = %d | "
                "side = %d | distance = %.4f\n",
                x, mapX, mapY, worldMap[mapY][mapX], side, perpWallDist);
@@ -198,11 +267,21 @@ int main(int argc, char **args) {
 
     // Present frame
     SDL_UpdateWindowSurface(window);
+
+    if (SDL_BlitSurface(frame, NULL, screenSurface, NULL) < 0 ||
+        SDL_UpdateWindowSurface(window) < 0) {
+      fprintf(stderr, "Frame presentation failed! SDL_Error:  %s\n",
+              SDL_GetError());
+
+      status = EXIT_FAILURE;
+      break;
+    }
   }
 
   // Clean up and quit SDL
+  SDL_FreeSurface(frame);
   SDL_DestroyWindow(window);
   SDL_Quit();
 
-  return EXIT_SUCCESS;
+  return status;
 }
