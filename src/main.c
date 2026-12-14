@@ -10,6 +10,9 @@
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 480
 
+// Define a macro to convert a hex color value to an ARGB format
+#define RGB(hex) (0xFF000000u | (hex))
+
 // Example map
 int worldMap[mapHeight][mapWidth] = {
     {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
@@ -44,10 +47,26 @@ bool loadMedia() {}
 // Frees media and shuts down SDL
 bool quit() {}
 
+static bool canMove(double x, double y) {
+  const double r = 0.18;
+
+  if (x - r < 0 || x + r >= mapWidth || y - r < 0 || y + r >= mapHeight) {
+    return false;
+  }
+
+  int left = (int)(x - r);
+  int right = (int)(x + r);
+  int top = (int)(y - r);
+  int bottom = (int)(y + r);
+
+  return worldMap[top][left] == 0 && worldMap[top][right] == 0 &&
+         worldMap[bottom][left] == 0 && worldMap[bottom][right] == 0;
+}
+
 int main(int argc, char **args) {
   // Player poistion
-  double posX = 22;
-  double posY = 12;
+  double posX = 20;
+  double posY = 9.5;
 
   // Direction vector
   double dirX = -1, dirY = 0;
@@ -55,9 +74,6 @@ int main(int argc, char **args) {
   // Plane vector
   // (We use FOV that equals to 66 degree, FOV = 2 * arctan(|plane|/|dir|))
   double planeX = 0, planeY = 0.66;
-
-  double oldTime = 0; // time of previous frame
-  double time = 0;    // time of current frame
 
   SDL_Window *window = NULL;
   SDL_Surface *screenSurface = NULL;
@@ -110,20 +126,83 @@ int main(int argc, char **args) {
   SDL_Event event;
   bool quit = false;
   int status = EXIT_SUCCESS;
-  bool debugMode = true;
+  bool debugMode = false;
+
+  const Uint64 frequency = SDL_GetPerformanceFrequency();
+  Uint64 previous = SDL_GetPerformanceCounter();
+
+  // Movement parameters
+  const double moveSpeed = 3.0;
+  const double rotationSpeed = 2.0;
 
   // Game loop
   while (!quit) {
 
     // Process game events
     while (SDL_PollEvent(&event)) {
+
+      // Quit event
       if (event.type == SDL_QUIT) {
         quit = true;
       }
     }
 
-    if (quit)
+    if (quit) {
       break;
+    }
+
+    Uint64 now = SDL_GetPerformanceCounter();
+    double deltaTime = (double)(now - previous) / frequency;
+    previous = now;
+
+    if (deltaTime > 0.05)
+      deltaTime = 0.05;
+
+    // Get keyboard state
+    const Uint8 *keys = SDL_GetKeyboardState(NULL);
+
+    if (keys[SDL_SCANCODE_ESCAPE]) {
+      break;
+    }
+
+    int turn = keys[SDL_SCANCODE_LEFT] - keys[SDL_SCANCODE_RIGHT];
+
+    double angle = turn * rotationSpeed * deltaTime;
+
+    if (turn != 0) {
+      double c = cos(angle);
+      double s = sin(angle);
+
+      double oldDirX = dirX;
+
+      // Multiply with rotation matrix
+      dirX = dirX * c - dirY * s;
+      dirY = oldDirX * s + dirY * c;
+
+      planeX = 0.66 * dirY;
+      planeY = -0.66 * dirX;
+    }
+
+    int forward = keys[SDL_SCANCODE_W] - keys[SDL_SCANCODE_S];
+    int strafe = keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A];
+
+    double deltaX = forward * dirX + strafe * dirY;
+    double deltaY = forward * dirY - strafe * dirX;
+
+    double length = hypot(deltaX, deltaY);
+
+    if (length > 0.0) {
+      double step = moveSpeed * deltaTime / length;
+
+      double nextX = posX + deltaX * step;
+      double nextY = posY + deltaY * step;
+
+      // Resolving collisions for each axis
+      if (canMove(nextX, posY))
+        posX = nextX;
+      if (canMove(posX, nextY))
+        posY = nextY;
+    }
 
     // Draw sky and floor
     for (int y = 0; y < SCREEN_HEIGHT; ++y) {
@@ -132,15 +211,6 @@ int main(int argc, char **args) {
         framebuffer[y][x] = color;
       }
     }
-
-    /* temporary clean screen with white color (for testing purposes)
-    SDL_FillRect(screenSurface, NULL, SDL_MapRGB(screenSurface->format, 0xFF,
-    0xFF, 0xFF));
-    */
-
-    // Clear frameBuffer
-
-    // Calculate player pos
 
     // Calculating ray position and direction for each x-stripe on computer
     // screen - (Render one frame)
@@ -264,9 +334,6 @@ int main(int argc, char **args) {
     }
 
     debugMode = false;
-
-    // Present frame
-    SDL_UpdateWindowSurface(window);
 
     if (SDL_BlitSurface(frame, NULL, screenSurface, NULL) < 0 ||
         SDL_UpdateWindowSurface(window) < 0) {
