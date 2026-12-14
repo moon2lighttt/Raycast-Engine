@@ -132,7 +132,8 @@ int main(int argc, char **args) {
   Uint64 previous = SDL_GetPerformanceCounter();
 
   // Movement parameters
-  const double moveSpeed = 3.0;
+  const double walkSpeed = 2.0;
+  const double runSpeed = 4.0;
   const double rotationSpeed = 2.0;
   const double mouseSensitivity = 0.0025;
 
@@ -199,6 +200,10 @@ int main(int argc, char **args) {
 
     double deltaX = forward * dirX + strafe * dirY;
     double deltaY = forward * dirY - strafe * dirX;
+
+    bool running = keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT];
+
+    double moveSpeed = running ? runSpeed : walkSpeed;
 
     double length = hypot(deltaX, deltaY);
 
