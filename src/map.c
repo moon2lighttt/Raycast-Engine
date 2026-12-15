@@ -57,7 +57,7 @@ static const Map level = {.cells = {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 
 const Map *mapDefault(void) { return &level; }
 
-int mapCellGet(const Map *map, int x, int y) {
+int mapGetCell(const Map *map, int x, int y) {
   if (x < 0 || x >= MAP_WIDTH || y < 0 || y >= MAP_HEIGHT) {
     return MAP_OUTSIDE;
   }

@@ -22,7 +22,7 @@ static bool canMove(const Map *map, double x, double y) {
   int top = (int)floor(y - r);
   int bottom = (int)floor(y + r);
 
-  return mapGetlCell(map, left, top) == MAP_EMPTY &&
+  return mapGetCell(map, left, top) == MAP_EMPTY &&
          mapGetCell(map, right, top) == MAP_EMPTY &&
          mapGetCell(map, left, bottom) == MAP_EMPTY &&
          mapGetCell(map, right, bottom) == MAP_EMPTY;
@@ -288,7 +288,7 @@ int main(int argc, char **args) {
           (x == 0 || x == 160 || x == 320 || x == 480 || x == 639)) {
         printf("x = %d | cell = (%d, %d) | wall = %d | "
                "side = %d | distance = %.4f\n",
-               x, mapX, mapY, worldMap[mapY][mapX], side, perpWallDist);
+               x, mapX, mapY, wallId, side, perpWallDist);
       }
     }
 
