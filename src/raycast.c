@@ -12,8 +12,8 @@ RayHit castRay(const Map *map, Vec2 origin, Vec2 direction) {
                 .mapY = (int)floor(origin.y),
                 .wallId = MAP_EMPTY};
 
-  double deltaX = direction.x == 0.0 ? 1e30 : 1.0 / fabs(direction.x);
-  double deltaY = direction.y == 0.0 ? 1e30 : 1.0 / fabs(direction.y);
+  double deltaX = direction.x == 0.0 ? INFINITY : 1.0 / fabs(direction.x);
+  double deltaY = direction.y == 0.0 ? INFINITY : 1.0 / fabs(direction.y);
 
   int stepX = direction.x < 0 ? -1 : 1;
   int stepY = direction.y < 0 ? -1 : 1;
