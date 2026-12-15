@@ -7,45 +7,23 @@
 
 #include "input.h"
 #include "map.h"
-
-#define SCREEN_WIDTH 640
-#define SCREEN_HEIGHT 480
+#include "player.h"
+#include "vec2.h"
 
 // Define a macro to convert a hex color value to an ARGB format
 #define RGB(hex) (0xFF000000u | (hex))
-
-static bool canMove(const Map *map, double x, double y) {
-  const double r = 0.18;
-
-  int left = (int)floor(x - r);
-  int right = (int)floor(x + r);
-  int top = (int)floor(y - r);
-  int bottom = (int)floor(y + r);
-
-  return mapGetCell(map, left, top) == MAP_EMPTY &&
-         mapGetCell(map, right, top) == MAP_EMPTY &&
-         mapGetCell(map, left, bottom) == MAP_EMPTY &&
-         mapGetCell(map, right, bottom) == MAP_EMPTY;
-}
+#define SCREEN_WIDTH 640
+#define SCREEN_HEIGHT 480
 
 int main(int argc, char **args) {
   const Map *map = mapDefault();
 
-  // Player poistion
-  double posX = 20;
-  double posY = 9.5;
+  Player player;
 
-  if (!canMove(map, posX, posY)) {
+  if (!playerInit(&player, map, (Vec2){22.0, 12.0})) {
     fprintf(stderr, "Invalid player spawn position!\n");
     return EXIT_FAILURE;
   }
-
-  // Direction vector
-  double dirX = -1, dirY = 0;
-
-  // Plane vector
-  // (We use FOV that equals to 66 degree, FOV = 2 * arctan(|plane|/|dir|))
-  double planeX = 0, planeY = 0.66;
 
   SDL_Window *window = NULL;
   SDL_Surface *screenSurface = NULL;
@@ -130,42 +108,8 @@ int main(int argc, char **args) {
     if (deltaTime > 0.05)
       deltaTime = 0.05;
 
-    double angle = input.turn * rotationSpeed * deltaTime -
-                   input.mouseDX * mouseSensitivity;
-
-    if (angle != 0.0) {
-      double c = cos(angle);
-      double s = sin(angle);
-
-      double oldDirX = dirX;
-
-      // Multiply with rotation matrix
-      dirX = dirX * c - dirY * s;
-      dirY = oldDirX * s + dirY * c;
-
-      planeX = 0.66 * dirY;
-      planeY = -0.66 * dirX;
-    }
-
-    double deltaX = input.forward * dirX + input.strafe * dirY;
-    double deltaY = input.forward * dirY - input.strafe * dirX;
-
-    double moveSpeed = input.running ? runSpeed : walkSpeed;
-
-    double length = hypot(deltaX, deltaY);
-
-    if (length > 0.0) {
-      double step = moveSpeed * deltaTime / length;
-
-      double nextX = posX + deltaX * step;
-      double nextY = posY + deltaY * step;
-
-      // Resolving collisions for each axis
-      if (canMove(map, nextX, posY))
-        posX = nextX;
-      if (canMove(map, posX, nextY))
-        posY = nextY;
-    }
+    playerUpdate(&player, map, &input, deltaTime);
+    Vec2 plane = playerCameraPlane(&player);
 
     // Draw sky and floor
     for (int y = 0; y < SCREEN_HEIGHT; ++y) {
@@ -179,12 +123,13 @@ int main(int argc, char **args) {
     // screen - (Render one frame)
     for (int x = 0; x < SCREEN_WIDTH; ++x) {
       double cameraX = 2 * x / (double)SCREEN_WIDTH - 1;
-      double rayDirX = dirX + planeX * cameraX;
-      double rayDirY = dirY + planeY * cameraX;
+      
+      double rayDirX = player.direction.x + plane.x * cameraX;
+      double rayDirY = player.direction.y + plane.y * cameraX;
 
       // Which box of the map we are in
-      int mapX = (int)posX;
-      int mapY = (int)posY;
+      int mapX = (int)player.position.x;
+      int mapY = (int)player.position.y;
 
       // Distance from start position of the ray to the first x-side (y-side)
       double sideDistX;
@@ -201,18 +146,18 @@ int main(int argc, char **args) {
 
       if (rayDirX < 0) {
         stepX = -1;
-        sideDistX = (posX - mapX) * deltaDistX;
+        sideDistX = (player.position.x - mapX) * deltaDistX;
       } else {
         stepX = 1;
-        sideDistX = (mapX + 1.0 - posX) * deltaDistX;
+        sideDistX = (mapX + 1.0 - player.position.x) * deltaDistX;
       }
 
       if (rayDirY < 0) {
         stepY = -1;
-        sideDistY = (posY - mapY) * deltaDistY;
+        sideDistY = (player.position.y - mapY) * deltaDistY;
       } else {
         stepY = 1;
-        sideDistY = (mapY + 1.0 - posY) * deltaDistY;
+        sideDistY = (mapY + 1.0 - player.position.y) * deltaDistY;
       }
 
       // Perform DDA
