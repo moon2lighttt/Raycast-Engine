@@ -7,7 +7,6 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 find_package(SDL2 REQUIRED)
-include_directories(${SDL2_INCLUDE_DIRS})
 
 add_executable(${PROJECT_NAME})
 
@@ -15,6 +14,7 @@ target_sources(${PROJECT_NAME}
     PRIVATE 
         src/main.c
         src/input.c
+        src/map.c
 )
 
 target_include_directories(${PROJECT_NAME}
