@@ -1,5 +1,4 @@
 #include <SDL.h>
-#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -7,8 +6,9 @@
 
 #include "input.h"
 #include "map.h"
-#include "player.h"
 #include "vec2.h"
+#include "player.h"
+#include "raycast.h"
 
 // Define a macro to convert a hex color value to an ARGB format
 #define RGB(hex) (0xFF000000u | (hex))
@@ -79,14 +79,7 @@ int main(int argc, char **args) {
   const Uint64 frequency = SDL_GetPerformanceFrequency();
   Uint64 previous = SDL_GetPerformanceCounter();
 
-  // Movement parameters
-  const double walkSpeed = 2.0;
-  const double runSpeed = 4.0;
-  const double rotationSpeed = 2.0;
-  const double mouseSensitivity = 0.0025;
-
   bool mouseEnabled = SDL_SetRelativeMouseMode(SDL_TRUE) == 0;
-
   if (!mouseEnabled) {
     fprintf(stderr, "Relative mouse mode failed: %s\n", SDL_GetError());
   }
@@ -123,75 +116,20 @@ int main(int argc, char **args) {
     // screen - (Render one frame)
     for (int x = 0; x < SCREEN_WIDTH; ++x) {
       double cameraX = 2 * x / (double)SCREEN_WIDTH - 1;
+
+      Vec2 rayDir = {
+          player.direction.x + plane.x * cameraX,
+          player.direction.y + plane.y * cameraX
+      };
+
+      RayHit hit = castRay(map, player.position, rayDir);
       
-      double rayDirX = player.direction.x + plane.x * cameraX;
-      double rayDirY = player.direction.y + plane.y * cameraX;
-
-      // Which box of the map we are in
-      int mapX = (int)player.position.x;
-      int mapY = (int)player.position.y;
-
-      // Distance from start position of the ray to the first x-side (y-side)
-      double sideDistX;
-      double sideDistY;
-
-      double deltaDistX = (rayDirX == 0) ? 1e30 : 1.0 / fabs(rayDirX);
-      double deltaDistY = (rayDirY == 0) ? 1e30 : 1.0 / fabs(rayDirY);
-
-      int stepX;
-      int stepY;
-
-      int wallId = MAP_EMPTY;
-      int side;
-
-      if (rayDirX < 0) {
-        stepX = -1;
-        sideDistX = (player.position.x - mapX) * deltaDistX;
-      } else {
-        stepX = 1;
-        sideDistX = (mapX + 1.0 - player.position.x) * deltaDistX;
-      }
-
-      if (rayDirY < 0) {
-        stepY = -1;
-        sideDistY = (player.position.y - mapY) * deltaDistY;
-      } else {
-        stepY = 1;
-        sideDistY = (mapY + 1.0 - player.position.y) * deltaDistY;
-      }
-
-      // Perform DDA
-      while (wallId == MAP_EMPTY) {
-
-        if (sideDistX < sideDistY) {
-          sideDistX += deltaDistX;
-          mapX += stepX;
-          side = 0;
-        } else {
-          sideDistY += deltaDistY;
-          mapY += stepY;
-          side = 1;
-        }
-
-        wallId = mapGetCell(map, mapX, mapY);
-      }
-
-      if (wallId == MAP_OUTSIDE) {
+      if (hit.wallId <= MAP_EMPTY || hit.t <= 0.0) {
         continue;
       }
 
-      // Wall projection
-      double perpWallDist;
-
-      if (side == 0) {
-        perpWallDist = sideDistX - deltaDistX;
-      } else {
-        perpWallDist = sideDistY - deltaDistY;
-      }
-
-      if (perpWallDist <= 0.0)
-        continue;
-
+      double perpWallDist = hit.t;
+      
       // Calculate height of line to draw on screen
       int lineHeight = perpWallDist < 1.0 ? SCREEN_HEIGHT
                                           : (int)(SCREEN_HEIGHT / perpWallDist);
@@ -201,7 +139,7 @@ int main(int argc, char **args) {
 
       uint32_t color;
 
-      switch (wallId) {
+      switch (hit.wallId) {
       case 1:
         color = 0xFF9c311c; // Red
         break;
@@ -220,7 +158,7 @@ int main(int argc, char **args) {
       }
 
       // Darken color for y-side walls to create a shading effect
-      if (side == 1) {
+      if (hit.side == SIDE_Y) {
         color = 0xFF000000u | ((color >> 1) & 0x007F7F7Fu);
       }
 
@@ -229,12 +167,14 @@ int main(int argc, char **args) {
         framebuffer[y][x] = color;
       }
 
+      // Debug output 
       if (debugMode &&
           (x == 0 || x == 160 || x == 320 || x == 480 || x == 639)) {
         printf("x = %d | cell = (%d, %d) | wall = %d | "
                "side = %d | distance = %.4f\n",
-               x, mapX, mapY, wallId, side, perpWallDist);
+               x, hit.mapX, hit.mapY, hit.wallId, hit.side, perpWallDist);
       }
+
     }
 
     debugMode = false;
