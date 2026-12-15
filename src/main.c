@@ -6,69 +6,39 @@
 #include <stdlib.h>
 
 #include "input.h"
+#include "map.h"
 
-#define mapWidth 24
-#define mapHeight 24
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 480
 
 // Define a macro to convert a hex color value to an ARGB format
 #define RGB(hex) (0xFF000000u | (hex))
 
-// Example map
-int worldMap[mapHeight][mapWidth] = {
-    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 3, 0, 3, 0, 3, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 2, 2, 0, 2, 2, 0, 0, 0, 0, 3, 0, 3, 0, 3, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 4, 0, 4, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 4, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 4, 0, 4, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 4, 0, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
-    {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
-
-// Starts up SDL and creates window
-bool init() {}
-// Loads media
-bool loadMedia() {}
-// Frees media and shuts down SDL
-bool quit() {}
-
-static bool canMove(double x, double y) {
+static bool canMove(const Map *map, double x, double y) {
   const double r = 0.18;
 
-  if (x - r < 0 || x + r >= mapWidth || y - r < 0 || y + r >= mapHeight) {
-    return false;
-  }
+  int left = (int)floor(x - r);
+  int right = (int)floor(x + r);
+  int top = (int)floor(y - r);
+  int bottom = (int)floor(y + r);
 
-  int left = (int)(x - r);
-  int right = (int)(x + r);
-  int top = (int)(y - r);
-  int bottom = (int)(y + r);
-
-  return worldMap[top][left] == 0 && worldMap[top][right] == 0 &&
-         worldMap[bottom][left] == 0 && worldMap[bottom][right] == 0;
+  return mapGetlCell(map, left, top) == MAP_EMPTY &&
+         mapGetCell(map, right, top) == MAP_EMPTY &&
+         mapGetCell(map, left, bottom) == MAP_EMPTY &&
+         mapGetCell(map, right, bottom) == MAP_EMPTY;
 }
 
 int main(int argc, char **args) {
+  const Map *map = mapDefault();
+
   // Player poistion
   double posX = 20;
   double posY = 9.5;
+
+  if (!canMove(map, posX, posY)) {
+    fprintf(stderr, "Invalid player spawn position!\n");
+    return EXIT_FAILURE;
+  }
 
   // Direction vector
   double dirX = -1, dirY = 0;
@@ -160,7 +130,8 @@ int main(int argc, char **args) {
     if (deltaTime > 0.05)
       deltaTime = 0.05;
 
-    double angle = input.turn * rotationSpeed * deltaTime - input.mouseDX * mouseSensitivity;
+    double angle = input.turn * rotationSpeed * deltaTime -
+                   input.mouseDX * mouseSensitivity;
 
     if (angle != 0.0) {
       double c = cos(angle);
@@ -190,9 +161,9 @@ int main(int argc, char **args) {
       double nextY = posY + deltaY * step;
 
       // Resolving collisions for each axis
-      if (canMove(nextX, posY))
+      if (canMove(map, nextX, posY))
         posX = nextX;
-      if (canMove(posX, nextY))
+      if (canMove(map, posX, nextY))
         posY = nextY;
     }
 
@@ -225,7 +196,7 @@ int main(int argc, char **args) {
       int stepX;
       int stepY;
 
-      int hit = 0;
+      int wallId = MAP_EMPTY;
       int side;
 
       if (rayDirX < 0) {
@@ -245,7 +216,8 @@ int main(int argc, char **args) {
       }
 
       // Perform DDA
-      while (hit == 0) {
+      while (wallId == MAP_EMPTY) {
+
         if (sideDistX < sideDistY) {
           sideDistX += deltaDistX;
           mapX += stepX;
@@ -256,17 +228,12 @@ int main(int argc, char **args) {
           side = 1;
         }
 
-        // For undefined behavior
-        if (mapX < 0 || mapX >= mapWidth || mapY < 0 || mapY >= mapHeight) {
-          break;
-        }
-
-        if (worldMap[mapY][mapX] > 0)
-          hit = 1;
+        wallId = mapGetCell(map, mapX, mapY);
       }
 
-      if (!hit)
+      if (wallId == MAP_OUTSIDE) {
         continue;
+      }
 
       // Wall projection
       double perpWallDist;
@@ -289,7 +256,7 @@ int main(int argc, char **args) {
 
       uint32_t color;
 
-      switch (worldMap[mapY][mapX]) {
+      switch (wallId) {
       case 1:
         color = 0xFF9c311c; // Red
         break;
@@ -339,7 +306,8 @@ int main(int argc, char **args) {
 
   // Clean up and quit SDL
   SDL_FreeSurface(frame);
-  if (mouseEnabled) SDL_SetRelativeMouseMode(SDL_FALSE);
+  if (mouseEnabled)
+    SDL_SetRelativeMouseMode(SDL_FALSE);
   SDL_DestroyWindow(window);
   SDL_Quit();
 
