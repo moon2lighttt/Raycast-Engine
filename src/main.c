@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "input.h"
+
 #define mapWidth 24
 #define mapHeight 24
 #define SCREEN_WIDTH 640
@@ -123,8 +125,6 @@ int main(int argc, char **args) {
     return EXIT_FAILURE;
   }
 
-  SDL_Event event;
-  bool quit = false;
   int status = EXIT_SUCCESS;
   bool debugMode = false;
 
@@ -144,25 +144,15 @@ int main(int argc, char **args) {
   }
 
   // Game loop
-  while (!quit) {
-    double mouseDX = 0.0;
+  while (true) {
 
-    // Process game events
-    while (SDL_PollEvent(&event)) {
-    
-      // Quit event
-      if (event.type == SDL_QUIT) {
-        quit = true;
-      }
-      else if (mouseEnabled && event.type == SDL_MOUSEMOTION) {
-        mouseDX += event.motion.xrel;
-      }
-    }
+    InputState input = pollInput(mouseEnabled);
 
-    if (quit) {
+    if (input.quitRequested) {
       break;
     }
 
+    // Delta time calculation
     Uint64 now = SDL_GetPerformanceCounter();
     double deltaTime = (double)(now - previous) / frequency;
     previous = now;
@@ -170,16 +160,7 @@ int main(int argc, char **args) {
     if (deltaTime > 0.05)
       deltaTime = 0.05;
 
-    // Get keyboard state
-    const Uint8 *keys = SDL_GetKeyboardState(NULL);
-
-    if (keys[SDL_SCANCODE_ESCAPE]) {
-      break;
-    }
-
-    int turn = keys[SDL_SCANCODE_LEFT] - keys[SDL_SCANCODE_RIGHT];
-
-    double angle = turn * rotationSpeed * deltaTime - mouseDX * mouseSensitivity;
+    double angle = input.turn * rotationSpeed * deltaTime - input.mouseDX * mouseSensitivity;
 
     if (angle != 0.0) {
       double c = cos(angle);
@@ -195,15 +176,10 @@ int main(int argc, char **args) {
       planeY = -0.66 * dirX;
     }
 
-    int forward = keys[SDL_SCANCODE_W] - keys[SDL_SCANCODE_S];
-    int strafe = keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A];
+    double deltaX = input.forward * dirX + input.strafe * dirY;
+    double deltaY = input.forward * dirY - input.strafe * dirX;
 
-    double deltaX = forward * dirX + strafe * dirY;
-    double deltaY = forward * dirY - strafe * dirX;
-
-    bool running = keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT];
-
-    double moveSpeed = running ? runSpeed : walkSpeed;
+    double moveSpeed = input.running ? runSpeed : walkSpeed;
 
     double length = hypot(deltaX, deltaY);
 
