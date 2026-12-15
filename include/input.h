@@ -4,14 +4,14 @@
 #include <stdbool.h>
 
 typedef struct {
-    int forward;
-    int strafe;
-    int turn;
+  int forward;
+  int strafe;
+  int turn;
 
-    double mouseDX;
+  double mouseDX;
 
-    bool running;
-    bool quitRequested;
+  bool running;
+  bool quitRequested;
 } InputState;
 
 // Function for polling input

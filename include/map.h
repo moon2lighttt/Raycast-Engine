@@ -3,10 +3,7 @@
 
 typedef struct Map Map;
 
-enum {
-    MAP_OUTSIDE = -1,
-    MAP_EMPTY = 0
-};
+enum { MAP_OUTSIDE = -1, MAP_EMPTY = 0 };
 
 const Map *mapDefault(void);
 
