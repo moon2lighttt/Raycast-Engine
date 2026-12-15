@@ -81,6 +81,9 @@ int main(int argc, char **args) {
     fprintf(stderr, "Relative mouse mode failed: %s\n", SDL_GetError());
   }
 
+  // Drawing textures before the game loop starts
+  initWallTextures();
+
   // Game loop
   while (true) {
     // Input

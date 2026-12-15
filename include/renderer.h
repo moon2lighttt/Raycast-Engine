@@ -16,4 +16,6 @@ typedef struct {
 void renderFrame(Framebuffer *framebuffer, const Map *map, const Player *player,
                  bool debugMode);
 
+void initWallTextures(void);
+
 #endif

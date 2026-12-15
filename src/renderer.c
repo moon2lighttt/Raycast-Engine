@@ -1,7 +1,16 @@
+#include <math.h>
 #include <stdio.h>
 
 #include "raycast.h"
 #include "renderer.h"
+
+enum { TEX_SIZE = 64, WALL_COUNT = 4 };
+
+typedef struct {
+  uint32_t pixels[TEX_SIZE][TEX_SIZE];
+} Texture;
+
+static Texture walls[WALL_COUNT];
 
 // Draw sky and floor
 static void drawBackground(Framebuffer *framebuffer) {
@@ -31,24 +40,78 @@ static uint32_t wallColor(int wallId) {
   }
 }
 
+static uint32_t darken(uint32_t color) {
+  return 0xFF000000u | ((color >> 1) & 0x007F7F7Fu);
+}
+
+// Initialize my own textures on walls
+void initWallTextures(void) {
+  for (int i = 0; i < WALL_COUNT; i++) {
+    uint32_t base = wallColor(i + 1);
+    uint32_t light = darken(base) | 0x00808080u;
+
+    for (int y = 0; y < TEX_SIZE; y++) {
+      int shift = (y / 8 % 2) * 8;
+
+      for (int x = 0; x < TEX_SIZE; x++) {
+        int u = (x + shift) % 16;
+        int v = y % 8;
+
+        uint32_t color = base;
+
+        if (u == 0 || v == 0) {
+          color = 0xFF302A32u;
+        } else if (v == 1 || u == 1) {
+          color = light;
+        } else if (v == 7 || u == 15) {
+          color = darken(base);
+        }
+
+        walls[i].pixels[y][x] = color;
+      }
+    }
+  }
+}
+
+static int textureX(Vec2 origin, Vec2 rayDir, RayHit hit) {
+  double along = hit.side == SIDE_X ? origin.y + hit.t * rayDir.y
+                                    : origin.x + hit.t * rayDir.x;
+
+  double wallX = along - floor(along);
+  int texX = (int)(wallX * TEX_SIZE);
+
+  if ((hit.side == SIDE_X && rayDir.x > 0) ||
+      (hit.side == SIDE_Y && rayDir.y < 0)) {
+    texX = TEX_SIZE - 1 - texX;
+  }
+
+  return texX;
+}
+
 // Draw a vertical column of the wall on the framebuffer
-static void drawWallColumn(Framebuffer *framebuffer, int x, RayHit hit) {
+static void drawWallColumn(Framebuffer *framebuffer, int x, RayHit hit,
+                           int texX) {
+
+  const Texture *tex = &walls[hit.wallId - 1];
+
   double projectedHeight = SCREEN_HEIGHT / hit.t;
+
   int height =
       projectedHeight >= SCREEN_HEIGHT ? SCREEN_HEIGHT : (int)projectedHeight;
 
   int start = (SCREEN_HEIGHT - height) / 2;
   int end = start + height;
 
-  uint32_t color = wallColor(hit.wallId);
+  double top = (SCREEN_HEIGHT - projectedHeight) / 2.0;
 
-  // Darken color for Y-side walls
-  if (hit.side == SIDE_Y) {
-    color = 0xFF000000u | ((color >> 1) & 0x7F7F7F7Fu);
-  }
+  double step = TEX_SIZE / projectedHeight;
+  double texPos = (start + 0.5 - top) * step;
 
   for (int y = start; y < end; y++) {
-    framebuffer->pixels[y][x] = color;
+    int texY = (int)texPos;
+    uint32_t color = tex->pixels[texY][texX];
+    framebuffer->pixels[y][x] = hit.side == SIDE_Y ? darken(color) : color;
+    texPos += step;
   }
 }
 
@@ -70,12 +133,14 @@ void renderFrame(Framebuffer *framebuffer, const Map *map, const Player *player,
 
     RayHit hit = castRay(map, player->position, rayDir);
 
-    if (hit.wallId <= MAP_EMPTY || hit.t <= 0.0) {
+    if (hit.wallId <= MAP_EMPTY || hit.wallId > WALL_COUNT || hit.t <= 0.0) {
       continue;
     }
 
+    int texX = textureX(player->position, rayDir, hit);
+
     // Draw the wall column for the current x-coordinate
-    drawWallColumn(framebuffer, x, hit);
+    drawWallColumn(framebuffer, x, hit, texX);
 
     if (debugMode && (x % (SCREEN_WIDTH / 4) == 0 || x == SCREEN_WIDTH - 1)) {
       printf("x = %d | cell = (%d, %d) | wall = %d | "
