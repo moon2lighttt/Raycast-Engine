@@ -12,12 +12,10 @@
 // Define a macro to convert a hex color value to an ARGB format
 #define RGB(hex) (0xFF000000u | (hex))
 
-int main(int argc, char **args) {
-
-  const Map *map = mapDefault();
-
+static int runGame(const Map *map, Vec2 spawn) {
   Player player;
-  if (!playerInit(&player, map, (Vec2){22.0, 12.0})) {
+
+  if (!playerInit(&player, map, spawn)) {
     fprintf(stderr, "Invalid player spawn position!\n");
     return EXIT_FAILURE;
   }
@@ -38,6 +36,7 @@ int main(int argc, char **args) {
 
   if (window == NULL) {
     printf("Window could not be created! SDL_Error: %s\n", SDL_GetError());
+    SDL_Quit();
     return EXIT_FAILURE;
   }
 
@@ -124,6 +123,31 @@ int main(int argc, char **args) {
     SDL_SetRelativeMouseMode(SDL_FALSE);
   SDL_DestroyWindow(window);
   SDL_Quit();
+
+  return status;
+}
+
+int main(int argc, char **args) {
+
+  if (argc > 2) {
+    fprintf(stderr, "Usage: raycast-engine [level.map]\n");
+    return EXIT_FAILURE;
+  }
+
+  const char *path = argc > 1 ? args[1] : "assets/maps/level01.map";
+
+  Vec2 spawn;
+  Map *map = mapLoad(path, &spawn);
+
+  if (!map) {
+    return EXIT_FAILURE;
+  }
+
+  // Main game loop
+  int status = runGame(map, spawn);
+
+  // End of map object life cycle
+  mapDestroy(map);
 
   return status;
 }

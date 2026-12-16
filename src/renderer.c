@@ -5,8 +5,6 @@
 #include "renderer.h"
 #include "texture.h"
 
-enum { WALL_COUNT = 4 };
-
 static Texture walls[WALL_COUNT];
 
 // Draw sky and floor
@@ -70,10 +68,10 @@ void initWallTextures(void) {
   }
 
   // In case there is an issue with texture files
-  if (!textureLoadBMP(&walls[1], "assets/textures/secret_panel.bmp")) {
-    fprintf(stderr, "Cannot load secret_panel.bmp, using procedural bricks instead.\n");
+  if (!textureLoadBMP(&walls[4], "assets/textures/secret_panel.bmp")) {
+    fprintf(stderr,
+            "Cannot load secret_panel.bmp, using procedural bricks instead.\n");
   }
-
 }
 
 static int textureX(Vec2 origin, Vec2 rayDir, RayHit hit) {
