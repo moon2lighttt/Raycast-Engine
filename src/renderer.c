@@ -3,12 +3,9 @@
 
 #include "raycast.h"
 #include "renderer.h"
+#include "texture.h"
 
-enum { TEX_SIZE = 64, WALL_COUNT = 4 };
-
-typedef struct {
-  uint32_t pixels[TEX_SIZE][TEX_SIZE];
-} Texture;
+enum { WALL_COUNT = 4 };
 
 static Texture walls[WALL_COUNT];
 
@@ -36,7 +33,7 @@ static uint32_t wallColor(int wallId) {
   case 4:
     return 0xFFedd011u; // Yellow
   default:
-    return 0xFFded145u; // White
+    return 0xFFded145u;
   }
 }
 
@@ -71,6 +68,12 @@ void initWallTextures(void) {
       }
     }
   }
+
+  // In case there is an issue with texture files
+  if (!textureLoadBMP(&walls[1], "assets/textures/secret_panel.bmp")) {
+    fprintf(stderr, "Cannot load secret_panel.bmp, using procedural bricks instead.\n");
+  }
+
 }
 
 static int textureX(Vec2 origin, Vec2 rayDir, RayHit hit) {
