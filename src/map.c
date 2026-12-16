@@ -106,7 +106,7 @@ static bool readMap(FILE *file, const char *path, Map *map, Vec2 *spawn) {
     } else if (c >= '0' && c <= '0' + WALL_COUNT) {
       map->cells[y][x] = c - '0';
     } else {
-      return mapError(path, x, y, "Invalid title or unknown wall ID!");
+      return mapError(path, x, y, "Invalid tile or unknown wall ID!");
     }
 
     ++x;
