@@ -4,6 +4,7 @@
 #include "raycast.h"
 #include "renderer.h"
 #include "texture.h"
+#include "column.h"
 
 static Texture walls[WALL_COUNT];
 
@@ -33,10 +34,6 @@ static uint32_t wallColor(int wallId) {
   default:
     return 0xFFded145u;
   }
-}
-
-static uint32_t darken(uint32_t color) {
-  return 0xFF000000u | ((color >> 1) & 0x007F7F7Fu);
 }
 
 // Initialize my own textures on walls
@@ -101,19 +98,17 @@ static void drawWallColumn(Framebuffer *framebuffer, int x, RayHit hit,
       projectedHeight >= SCREEN_HEIGHT ? SCREEN_HEIGHT : (int)projectedHeight;
 
   int start = (SCREEN_HEIGHT - height) / 2;
-  int end = start + height;
 
   double top = (SCREEN_HEIGHT - projectedHeight) / 2.0;
 
   double step = TEX_SIZE / projectedHeight;
   double texPos = (start + 0.5 - top) * step;
 
-  for (int y = start; y < end; y++) {
-    int texY = (int)texPos;
-    uint32_t color = tex->pixels[texY][texX];
-    framebuffer->pixels[y][x] = hit.side == SIDE_Y ? darken(color) : color;
-    texPos += step;
-  }
+  // Draw one textured column
+  uint32_t (*rows)[SCREEN_WIDTH] = &framebuffer->pixels[start];
+  int shaded = hit.side == SIDE_Y;
+  drawColumnC(rows, tex, x, height, texX, shaded, texPos, step);
+  
 }
 
 // Main function for rendering a frame based on the player's position and

@@ -19,6 +19,7 @@ target_sources(${PROJECT_NAME}
         src/raycast.c
         src/renderer.c
         src/texture.c
+        src/column.c
 )
 
 target_include_directories(${PROJECT_NAME}
