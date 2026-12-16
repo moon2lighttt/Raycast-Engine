@@ -18,6 +18,7 @@ target_sources(${PROJECT_NAME}
         src/player.c
         src/raycast.c
         src/renderer.c
+        src/texture.c
 )
 
 target_include_directories(${PROJECT_NAME}
