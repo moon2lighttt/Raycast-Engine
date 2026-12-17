@@ -15,15 +15,29 @@ static void drawScene(ColumnFn *draw, Framebuffer *fb, int offset, int limit) {
     int count = 1 + (x + offset) % limit;
     int start = (SCREEN_HEIGHT - count) / 2;
     double step = (double)TEX_SIZE / count;
-    draw(&fb->pixels[start], &texture, x, count, x % TEX_SIZE,
-         (x / 32) % 2, step * 0.5, step);
+    draw(&fb->pixels[start], &texture, x, count, x % TEX_SIZE, (x / 32) % 2,
+         step * 0.5, step);
   }
 }
 
 static int checkColumns(void) {
   // Include empty, short, odd and full-height columns.
-  const int counts[] = {0, 1, 2, 3, 4, 5, 6, 7, 31, 32, 33, 63, 64, 65,
-                        SCREEN_HEIGHT - 1, SCREEN_HEIGHT};
+  const int counts[] = {0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        31,
+                        32,
+                        33,
+                        63,
+                        64,
+                        65,
+                        SCREEN_HEIGHT - 1,
+                        SCREEN_HEIGHT};
   for (int shaded = 0; shaded <= 1; ++shaded) {
     for (size_t i = 0; i < sizeof counts / sizeof counts[0]; ++i) {
       int n = counts[i];
@@ -38,8 +52,10 @@ static int checkColumns(void) {
       }
       memset(&reference, 0x55, sizeof reference);
       result = reference;
-      drawColumnC(&reference.pixels[start], &texture, x, n, u, shaded, pos, step);
-      drawColumnAsm(&result.pixels[start], &texture, x, n, u, shaded, pos, step);
+      drawColumnC(&reference.pixels[start], &texture, x, n, u, shaded, pos,
+                  step);
+      drawColumnAsm(&result.pixels[start], &texture, x, n, u, shaded, pos,
+                    step);
       if (memcmp(&reference, &result, sizeof result) != 0) {
         fprintf(stderr, "Mismatch at count=%d, shaded=%d\n", n, shaded);
         return 0;
@@ -75,7 +91,8 @@ static void benchmark(int limit, int frames) {
   qsort(c, SAMPLES, sizeof *c, compare);
   qsort(assembly, SAMPLES, sizeof *assembly, compare);
   double tc = c[SAMPLES / 2], ta = assembly[SAMPLES / 2];
-  printf("Height 1..%d, median per %d columns: C %.2f us, ASM %.2f us, C/ASM %.3fx\n",
+  printf("Height 1..%d, median per %d columns: C %.2f us, ASM %.2f us, C/ASM "
+         "%.3fx\n",
          limit, SCREEN_WIDTH, tc, ta, tc / ta);
 }
 

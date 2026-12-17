@@ -1,10 +1,10 @@
 #include <math.h>
 #include <stdio.h>
 
+#include "column.h"
 #include "raycast.h"
 #include "renderer.h"
 #include "texture.h"
-#include "column.h"
 
 static Texture walls[WALL_COUNT];
 
@@ -108,15 +108,14 @@ static void drawWallColumn(Framebuffer *framebuffer, int x, RayHit hit,
   uint32_t (*rows)[SCREEN_WIDTH] = &framebuffer->pixels[start];
   int shaded = hit.side == SIDE_Y;
 
-  #ifdef RAYCAST_USE_ASM
-    if (height <= ASM_COLUMN_LIMIT) {
-        drawColumnAsm(rows, tex, x, height, texX, shaded, texPos, step);
-        return;
-    }
-  #endif
-                        
-  drawColumnC(rows, tex, x, height, texX, shaded, texPos, step);
+#ifdef RAYCAST_USE_ASM
+  if (height <= ASM_COLUMN_LIMIT) {
+    drawColumnAsm(rows, tex, x, height, texX, shaded, texPos, step);
+    return;
+  }
+#endif
 
+  drawColumnC(rows, tex, x, height, texX, shaded, texPos, step);
 }
 
 // Main function for rendering a frame based on the player's position and

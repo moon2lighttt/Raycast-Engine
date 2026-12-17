@@ -49,7 +49,7 @@ static bool readBMP(FILE *file, Texture *tex) {
       // Convert BGR to ARGB8888
       tex->pixels[y][x] =
           0xFF000000u | ((uint32_t)p[2] << 16) | ((uint32_t)p[1] << 8) | p[0];
-    }    
+    }
   }
   return true;
 }
