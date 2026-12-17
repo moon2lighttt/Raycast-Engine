@@ -107,8 +107,16 @@ static void drawWallColumn(Framebuffer *framebuffer, int x, RayHit hit,
   // Draw one textured column
   uint32_t (*rows)[SCREEN_WIDTH] = &framebuffer->pixels[start];
   int shaded = hit.side == SIDE_Y;
+
+  #ifdef RAYCAST_USE_ASM
+    if (height <= ASM_COLUMN_LIMIT) {
+        drawColumnAsm(rows, tex, x, height, texX, shaded, texPos, step);
+        return;
+    }
+  #endif
+                        
   drawColumnC(rows, tex, x, height, texX, shaded, texPos, step);
-  
+
 }
 
 // Main function for rendering a frame based on the player's position and
