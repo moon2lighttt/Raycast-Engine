@@ -1,8 +1,10 @@
 # Raycast Engine
 
-A first-person software renderer written in **C11**. The engine casts one ray per screen column through a 2D grid, finds the first wall, and draws a vertical strip of its texture. A 24 × 24 text file is enough to build the main level.
+A first-person software renderer written in **C11** with **SDL2**. The engine casts one ray per screen column through a 2D grid, finds the first wall, and draws a vertical strip of its texture.
 
-[Trace a ray by hand](docs/raycasting.md) · [Build a room](docs/maps.md) · [Compare C and assembly](docs/benchmarks.md) · [Function reference](docs/api.md)
+Explore two levels, try two smaller texture demos, or [build your own map](docs/maps.md) in a text editor. You can switch maps without recompiling.
+
+[Choose a map](#choose-a-map) · [Trace a ray by hand](docs/raycasting.md) · [Compare C and assembly](docs/benchmarks.md) · [Function reference](docs/api.md)
 
 ## Build and run
 
@@ -23,13 +25,22 @@ cmake --build build --parallel
 
 Run the executable **from the repository root**. The engine resolves the default map and the BMP texture relative to the working directory. The Linux x86-64 build was tested with GCC 14.2, CMake 3.31, and SDL2 2.32.
 
-## Try the included maps
+## Choose a map
 
-| Command | What to look for |
-|---|---|
-| `./build/raycast-engine` | Explore the long corridor in `level01.map`. Distant walls produce short columns. |
-| `./build/raycast-engine assets/maps/panel.map` | Turn left by a quarter turn to see the BMP texture across three adjacent wall tiles. |
-| `./build/raycast-engine assets/maps/error.map` | The loader reports a duplicate spawn at line 2, column 3 and exits with an error. |
+The engine opens `level01.map` by default. Pass a map path as the only argument to start elsewhere.
+
+```bash
+./build/raycast-engine assets/maps/level02.map
+```
+
+| Map | Size in cells | What to look for |
+|---|---:|---|
+| [level01.map](assets/maps/level01.map) | 24 × 24 | Follow the long central passage and look for a single panel in the green brick wall. |
+| [level02.map](assets/maps/level02.map) | 47 × 19 | Explore the wider layout and find the three panels at the end of the red corridor. |
+| [panel.map](assets/maps/panel.map) | 10 × 9 | Turn left by a quarter turn to see the BMP texture across three adjacent tiles. |
+| [secret.map](assets/maps/secret.map) | 10 × 9 | Every wall uses the same BMP texture. Turn a corner to compare the shading on adjacent faces. |
+
+To test the map loader, run `./build/raycast-engine assets/maps/error.map`. This [intentionally invalid map](assets/maps/error.map) has a second player spawn at line 2, column 3. The engine reports the error and exits before opening a window.
 
 ## Controls
 
