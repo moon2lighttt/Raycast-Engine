@@ -1,11 +1,17 @@
 # Cmake build directory 
 build/
+build-*/
+cmake-build-*/
 
 # Compiled files
 *.o
 *.a
 *.dylib
 *.so
+
+# IDE
+.vscode/
+.idea/
 
 # macOS
 .DS_Store
