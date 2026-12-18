@@ -20,6 +20,12 @@ static int runGame(const Map *map, Vec2 spawn) {
     return EXIT_FAILURE;
   }
 
+  if (mapBarrels(map)->count > 0 && !initBarrelTexture()) {
+    fprintf(stderr,
+            "Expected assets/textures/barrel.bmp (64x64, 24-bit BMP file)\n");
+    return EXIT_FAILURE;
+  }
+
   SDL_Window *window = NULL;
   SDL_Surface *screenSurface = NULL;
 

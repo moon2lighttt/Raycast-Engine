@@ -8,6 +8,11 @@
 
 static Texture walls[WALL_COUNT];
 static Texture floorTile, ceilingTile;
+static Texture barrel;
+
+bool initBarrelTexture(void) {
+  return textureLoadBMP(&barrel, "assets/textures/barrel.bmp");
+}
 
 // Draw ceiling and floor
 static void initPlanes(void) {
@@ -51,15 +56,15 @@ static void initPlanes(void) {
       else if (v == 15)
         wood -= 36;
 
-      ceilingTile.pixels[y][x] =
-          0xFF000000u | ((wood * 75 / 100) << 16) | ((wood * 45 / 100) << 8) | (wood * 25 / 100);
+      ceilingTile.pixels[y][x] = 0xFF000000u | ((wood * 75 / 100) << 16) |
+                                 ((wood * 45 / 100) << 8) | (wood * 25 / 100);
     }
   }
 }
 
 static int wrapTexel(double world) {
   int i = (int)floor(world * TEX_SIZE) % TEX_SIZE;
-  return i < 0 ? i + TEX_SIZE: i;
+  return i < 0 ? i + TEX_SIZE : i;
 }
 
 // Floor (and ceiling) texturing
@@ -195,6 +200,96 @@ static void drawWallColumn(Framebuffer *framebuffer, int x, RayHit hit,
   drawColumnC(rows, tex, x, height, texX, shaded, texPos, step);
 }
 
+typedef struct {
+  double depth;
+  double center;
+} Projection;
+
+static void drawBarrel(Framebuffer *framebuffer, Projection s,
+                       const double *wallDepth) {
+  const double barrelScale = 0.8;
+
+  double wallHeight = SCREEN_HEIGHT / s.depth;
+  double size = wallHeight * barrelScale;
+
+  double left = s.center - size / 2;
+  double top = (SCREEN_HEIGHT + wallHeight) / 2.0 - size;
+
+  double scale = TEX_SIZE / size;
+
+  int x0 = (int)fmax(0, ceil(left));
+  int x1 = (int)fmin(SCREEN_WIDTH, ceil(left + size));
+
+  int y0 = (int)fmax(0, ceil(top - 0.5));
+  int y1 = (int)fmin(SCREEN_HEIGHT, ceil(top + size - 0.5));
+
+  for (int x = x0; x < x1; ++x) {
+
+    // Check wall depth
+    if (s.depth >= wallDepth[x])
+      continue;
+
+    int u = (int)((x - left) * scale);
+
+    if (u < 0 || u >= TEX_SIZE)
+      continue;
+
+    for (int y = y0; y < y1; ++y) {
+
+      int v = (int)((y + 0.5 - top) * scale);
+
+      if (v < 0 || v >= TEX_SIZE)
+        continue;
+
+      uint32_t color = barrel.pixels[v][u];
+
+      // Color key transparency
+      if (color != 0xFFFF00FFu)
+        framebuffer->pixels[y][x] = color;
+    }
+  }
+}
+
+static void drawBarrels(Framebuffer *fb, const Barrels *barrels,
+                        const Player *p, Vec2 plane, const double *wallDepth) {
+
+  Projection visible[MAX_BARRELS];
+
+  int count = 0;
+
+  double plane2 = plane.x * plane.x + plane.y * plane.y;
+
+  for (int i = 0; i < barrels->count; ++i) {
+
+    double dx = barrels->pos[i].x - p->position.x;
+    double dy = barrels->pos[i].y - p->position.y;
+
+    double depth = dx * p->direction.x + dy * p->direction.y;
+
+    // Behind or too close to the camera
+    if (depth <= 0.05)
+      continue;
+
+    double side = (dx * plane.x + dy * plane.y) / plane2;
+
+    double center = SCREEN_WIDTH * 0.5 * (1 + side / depth);
+
+    // Insertion sort by depth
+    int j = count++;
+
+    while (j > 0 && visible[j - 1].depth < depth) {
+      visible[j] = visible[j - 1];
+      --j;
+    }
+
+    visible[j] = (Projection){depth, center};
+  }
+
+  for (int i = 0; i < count; ++i) {
+    drawBarrel(fb, visible[i], wallDepth);
+  }
+}
+
 // Main function for rendering a frame based on the player's position and
 // direction
 void renderFrame(Framebuffer *framebuffer, const Map *map, const Player *player,
@@ -204,6 +299,8 @@ void renderFrame(Framebuffer *framebuffer, const Map *map, const Player *player,
 
   floorCasting(framebuffer, player, plane);
 
+  double wallDepth[SCREEN_WIDTH];
+
   for (int x = 0; x < SCREEN_WIDTH; x++) {
 
     double cameraX = 2.0 * x / SCREEN_WIDTH - 1.0;
@@ -212,6 +309,13 @@ void renderFrame(Framebuffer *framebuffer, const Map *map, const Player *player,
                    player->direction.y + plane.y * cameraX};
 
     RayHit hit = castRay(map, player->position, rayDir);
+
+    wallDepth[x] = INFINITY;
+    if (hit.wallId <= MAP_EMPTY || hit.wallId > WALL_COUNT || hit.t <= 0.0) {
+      continue;
+    }
+
+    wallDepth[x] = hit.t;
 
     if (hit.wallId <= MAP_EMPTY || hit.wallId > WALL_COUNT || hit.t <= 0.0) {
       continue;
@@ -228,4 +332,5 @@ void renderFrame(Framebuffer *framebuffer, const Map *map, const Player *player,
              x, hit.mapX, hit.mapY, hit.wallId, (int)hit.side, hit.t);
     }
   }
+  drawBarrels(framebuffer, mapBarrels(map), player, plane, wallDepth);
 }

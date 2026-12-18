@@ -7,10 +7,13 @@
 enum { MAP_LIMIT = 64 };
 
 struct Map {
+  Barrels barrels;
   int width;
   int height;
   int cells[MAP_LIMIT][MAP_LIMIT];
 };
+
+const Barrels *mapBarrels(const Map *map) { return &map->barrels; }
 
 // Get an error message caused by concrete cell
 static bool mapError(const char *path, int x, int y, const char *reason) {
@@ -38,6 +41,8 @@ static bool checkBorder(const Map *map, const char *path) {
 static bool readMap(FILE *file, const char *path, Map *map, Vec2 *spawn) {
   // Flag if we found player position
   bool found = false;
+
+  map->barrels.count = 0;
 
   int x = 0;
   int y = 0;
@@ -103,6 +108,17 @@ static bool readMap(FILE *file, const char *path, Map *map, Vec2 *spawn) {
       found = true;
 
       map->cells[y][x] = MAP_EMPTY;
+    } else if (c == 'B') {
+
+      Barrels *b = &map->barrels;
+
+      if (b->count == MAX_BARRELS) {
+        return (mapError(path, x, y, "Too many barrels!"));
+      }
+
+      b->pos[b->count++] = (Vec2){x + 0.5, y + 0.5};
+      map->cells[y][x] = MAP_EMPTY;
+
     } else if (c >= '0' && c <= '0' + WALL_COUNT) {
       map->cells[y][x] = c - '0';
     } else {

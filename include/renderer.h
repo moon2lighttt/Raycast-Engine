@@ -18,4 +18,6 @@ void renderFrame(Framebuffer *framebuffer, const Map *map, const Player *player,
 
 void initWallTextures(void);
 
+bool initBarrelTexture(void);
+
 #endif
