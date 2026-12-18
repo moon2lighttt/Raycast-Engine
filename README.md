@@ -3,7 +3,7 @@
 <p align="center">
   <img src="docs/images/raycast-engine.webp"
        alt="Raycast Engine"
-       width="400">
+       width="500">
 </p>
 
 A first-person software renderer written in **C11** with **SDL2**. The CPU draws a 640 × 480 scene from a text map. It casts rays through a grid for the walls, projects textures onto the floor and ceiling, and draws barrel sprites that can disappear behind corners.
