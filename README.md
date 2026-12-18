@@ -1,6 +1,10 @@
 # Raycast Engine
 
-![Raycast Engine](docs/images/raycast-engine.webp)
+<p align="center">
+  <img src="docs/images/raycast-engine.webp"
+       alt="Raycast Engine"
+       width="640">
+</p>
 
 A first-person software renderer written in **C11** with **SDL2**. The engine casts one ray per screen column through a 2D grid, finds the first wall, and draws a vertical strip of its texture.
 
