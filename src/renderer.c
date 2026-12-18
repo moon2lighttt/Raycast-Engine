@@ -7,15 +7,79 @@
 #include "texture.h"
 
 static Texture walls[WALL_COUNT];
+static Texture floorTile, ceilingTile;
 
-// Draw sky and floor
-static void drawBackground(Framebuffer *framebuffer) {
-  for (int y = 0; y < SCREEN_HEIGHT; y++) {
+// Draw ceiling and floor
+static void initPlanes(void) {
+  for (int y = 0; y < TEX_SIZE; ++y) {
+    for (int x = 0; x < TEX_SIZE; ++x) {
+      int u = x % 32;
+      int v = y % 32;
 
-    uint32_t color = y < SCREEN_HEIGHT / 2 ? 0xFF202C40u : 0xFF494551u;
+      uint32_t stone = (x / 32 == y / 32) ? 0xFF575767u : 0xFF4A4D4Cu;
+      uint32_t metal = 0xFF303E51u;
 
-    for (int x = 0; x < SCREEN_WIDTH; x++) {
-      framebuffer->pixels[y][x] = color;
+      if (u == 0 || v == 0) {
+        stone = 0xFF232633u;
+        metal = 0xFF111C2Cu;
+      } else if (u == 1 || v == 1) {
+        stone = 0xFF77798Au;
+        metal = 0xFF536170u;
+      }
+
+      floorTile.pixels[y][x] = stone;
+      ceilingTile.pixels[y][x] = metal;
+    }
+  }
+}
+
+static uint32_t shade(uint32_t color, unsigned light) {
+  unsigned r = ((color >> 16) & 255) * light / 256;
+  unsigned g = ((color >> 8) & 255) * light / 256;
+  unsigned b = (color & 255) * light / 256;
+
+  return 0xFF000000u | (r << 16) | (g << 8) | b;
+}
+
+static int wrapTexel(double world) {
+  int period = 2 * TEX_SIZE;
+  int i = (int)floor(world * TEX_SIZE) % period;
+  return i < 0 ? i + period : i;
+}
+
+// Floor (and ceiling) texturing
+static void floorCasting(Framebuffer *framebuffer, const Player *player,
+                         Vec2 plane) {
+  const double half = SCREEN_HEIGHT / 2.0;
+  Vec2 left = {player->direction.x - plane.x, player->direction.y - plane.y};
+
+  for (int y = SCREEN_HEIGHT / 2; y < SCREEN_HEIGHT; ++y) {
+    double depth = half / (y + 0.5 - half);
+
+    Vec2 pos = {player->position.x + depth * left.x,
+                player->position.y + depth * left.y};
+    Vec2 step = {2 * depth * plane.x / SCREEN_WIDTH,
+                 2 * depth * plane.y / SCREEN_WIDTH};
+
+    unsigned light = (unsigned)(64 + 192 / (1 + 0.1 * depth));
+
+    int top = SCREEN_HEIGHT - 1 - y;
+
+    for (int x = 0; x < SCREEN_WIDTH; ++x) {
+
+      int u = wrapTexel(pos.x);
+      int v = wrapTexel(pos.y);
+
+      uint32_t floorColor = floorTile.pixels[v % TEX_SIZE][u % TEX_SIZE];
+
+      uint32_t ceilingColor = ceilingTile.pixels[v / 2][u / 2];
+
+      framebuffer->pixels[y][x] = shade(floorColor, light);
+
+      framebuffer->pixels[top][x] = shade(ceilingColor, light);
+
+      pos.x += step.x;
+      pos.y += step.y;
     }
   }
 }
@@ -38,6 +102,9 @@ static uint32_t wallColor(int wallId) {
 
 // Initialize my own textures on walls
 void initWallTextures(void) {
+
+  initPlanes();
+
   for (int i = 0; i < WALL_COUNT; i++) {
     uint32_t base = wallColor(i + 1);
     uint32_t light = darken(base) | 0x00808080u;
@@ -123,9 +190,9 @@ static void drawWallColumn(Framebuffer *framebuffer, int x, RayHit hit,
 void renderFrame(Framebuffer *framebuffer, const Map *map, const Player *player,
                  bool debugMode) {
 
-  drawBackground(framebuffer);
-
   Vec2 plane = playerCameraPlane(player);
+
+  floorCasting(framebuffer, player, plane);
 
   for (int x = 0; x < SCREEN_WIDTH; x++) {
 
