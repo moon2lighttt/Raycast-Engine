@@ -11,46 +11,62 @@ static Texture floorTile, ceilingTile;
 
 // Draw ceiling and floor
 static void initPlanes(void) {
+  uint32_t seed = 42;
+
   for (int y = 0; y < TEX_SIZE; ++y) {
     for (int x = 0; x < TEX_SIZE; ++x) {
-      int u = x % 32;
-      int v = y % 32;
 
-      uint32_t stone = (x / 32 == y / 32) ? 0xFF575767u : 0xFF4A4D4Cu;
-      uint32_t metal = 0xFF303E51u;
+      seed = seed * 1664525u + 1013904223u;
+      int noise = (int)(seed >> 28) - 8;
 
-      if (u == 0 || v == 0) {
-        stone = 0xFF232633u;
-        metal = 0xFF111C2Cu;
-      } else if (u == 1 || v == 1) {
-        stone = 0xFF77798Au;
-        metal = 0xFF536170u;
-      }
+      // Floor
+      int row = y / 16;
+      int sx = (x + 16 * (row % 2)) % TEX_SIZE;
 
-      floorTile.pixels[y][x] = stone;
-      ceilingTile.pixels[y][x] = metal;
+      int u = sx % 32;
+      int v = y % 16;
+
+      int gray = 148 + ((sx / 32 + row * 3) % 4) * 8 + noise;
+
+      if (u == 0 || v == 0)
+        gray = 64;
+      else if (u == 1 || v == 1)
+        gray += 36;
+      else if (u == 31 || v == 15)
+        gray -= 32;
+
+      floorTile.pixels[y][x] = 0xFF000000u | (gray * 0x010101u);
+
+      // Ceiling
+      int wave = (int)(2 * sin(x * 0.098175 + row));
+
+      int grain = (y * 3 + wave + 8) % 7;
+
+      int wood = 150 + grain * 6 + noise;
+
+      if (v == 0)
+        wood = 66;
+      else if (v == 1)
+        wood += 36;
+      else if (v == 15)
+        wood -= 36;
+
+      ceilingTile.pixels[y][x] =
+          0xFF000000u | ((wood * 75 / 100) << 16) | ((wood * 45 / 100) << 8) | (wood * 25 / 100);
     }
   }
 }
 
-static uint32_t shade(uint32_t color, unsigned light) {
-  unsigned r = ((color >> 16) & 255) * light / 256;
-  unsigned g = ((color >> 8) & 255) * light / 256;
-  unsigned b = (color & 255) * light / 256;
-
-  return 0xFF000000u | (r << 16) | (g << 8) | b;
-}
-
 static int wrapTexel(double world) {
-  int period = 2 * TEX_SIZE;
-  int i = (int)floor(world * TEX_SIZE) % period;
-  return i < 0 ? i + period : i;
+  int i = (int)floor(world * TEX_SIZE) % TEX_SIZE;
+  return i < 0 ? i + TEX_SIZE: i;
 }
 
 // Floor (and ceiling) texturing
 static void floorCasting(Framebuffer *framebuffer, const Player *player,
                          Vec2 plane) {
   const double half = SCREEN_HEIGHT / 2.0;
+
   Vec2 left = {player->direction.x - plane.x, player->direction.y - plane.y};
 
   for (int y = SCREEN_HEIGHT / 2; y < SCREEN_HEIGHT; ++y) {
@@ -61,8 +77,6 @@ static void floorCasting(Framebuffer *framebuffer, const Player *player,
     Vec2 step = {2 * depth * plane.x / SCREEN_WIDTH,
                  2 * depth * plane.y / SCREEN_WIDTH};
 
-    unsigned light = (unsigned)(64 + 192 / (1 + 0.1 * depth));
-
     int top = SCREEN_HEIGHT - 1 - y;
 
     for (int x = 0; x < SCREEN_WIDTH; ++x) {
@@ -70,13 +84,9 @@ static void floorCasting(Framebuffer *framebuffer, const Player *player,
       int u = wrapTexel(pos.x);
       int v = wrapTexel(pos.y);
 
-      uint32_t floorColor = floorTile.pixels[v % TEX_SIZE][u % TEX_SIZE];
+      framebuffer->pixels[y][x] = darken(floorTile.pixels[v][u]);
 
-      uint32_t ceilingColor = ceilingTile.pixels[v / 2][u / 2];
-
-      framebuffer->pixels[y][x] = shade(floorColor, light);
-
-      framebuffer->pixels[top][x] = shade(ceilingColor, light);
+      framebuffer->pixels[top][x] = darken(ceilingTile.pixels[v][u]);
 
       pos.x += step.x;
       pos.y += step.y;
