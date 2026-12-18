@@ -1,5 +1,7 @@
 # Raycast Engine
 
+[!Raycast Engine](docs/images/raycast-engine.webp)
+
 A first-person software renderer written in **C11** with **SDL2**. The engine casts one ray per screen column through a 2D grid, finds the first wall, and draws a vertical strip of its texture.
 
 Explore two levels, try two smaller texture demos, or [build your own map](docs/maps.md) in a text editor. You can switch maps without recompiling.
@@ -10,10 +12,10 @@ Explore two levels, try two smaller texture demos, or [build your own map](docs/
 
 You need a C11 compiler, CMake, and the SDL2 development files, including the SDL2 CMake configuration. The commands below assume a single-configuration generator such as Ninja or Unix Makefiles.
 
-| Platform | Install dependencies |
-|---|---|
-| macOS with Homebrew and the Xcode command line tools | `brew install cmake sdl2` |
-| Debian or Ubuntu | `sudo apt install build-essential cmake libsdl2-dev` |
+| Platform                                             | Install dependencies                                 |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| macOS with Homebrew and the Xcode command line tools | `brew install cmake sdl2`                            |
+| Debian or Ubuntu                                     | `sudo apt install build-essential cmake libsdl2-dev` |
 
 ```bash
 git clone https://github.com/moon2lighttt/Raycast-Engine.git
@@ -33,24 +35,24 @@ The engine opens `level01.map` by default. Pass a map path as the only argument 
 ./build/raycast-engine assets/maps/level02.map
 ```
 
-| Map | Size in cells | What to look for |
-|---|---:|---|
-| [level01.map](assets/maps/level01.map) | 24 × 24 | Follow the long central passage and look for a single panel in the green brick wall. |
-| [level02.map](assets/maps/level02.map) | 47 × 19 | Explore the wider layout and find the three panels at the end of the red corridor. |
-| [panel.map](assets/maps/panel.map) | 10 × 9 | Turn left by a quarter turn to see the BMP texture across three adjacent tiles. |
-| [secret.map](assets/maps/secret.map) | 10 × 9 | Every wall uses the same BMP texture. Turn a corner to compare the shading on adjacent faces. |
+| Map                                    | Size in cells | What to look for                                                                              |
+| -------------------------------------- | ------------: | --------------------------------------------------------------------------------------------- |
+| [level01.map](assets/maps/level01.map) |       24 × 24 | Follow the long central passage and look for a single panel in the green brick wall.          |
+| [level02.map](assets/maps/level02.map) |       47 × 19 | Explore the wider layout and find the three panels at the end of the red corridor.            |
+| [panel.map](assets/maps/panel.map)     |        10 × 9 | Turn left by a quarter turn to see the BMP texture across three adjacent tiles.               |
+| [secret.map](assets/maps/secret.map)   |        10 × 9 | Every wall uses the same BMP texture. Turn a corner to compare the shading on adjacent faces. |
 
 To test the map loader, run `./build/raycast-engine assets/maps/error.map`. This [intentionally invalid map](assets/maps/error.map) has a second player spawn at line 2, column 3. The engine reports the error and exits before opening a window.
 
 ## Controls
 
-| Input | Action |
-|---|---|
-| `W` / `S` | Move forward / backward |
-| `A` / `D` | Strafe left / right |
-| `←` / `→` or horizontal mouse movement | Turn |
-| Hold either `Shift` key while moving | Run |
-| `Esc` or close the window | Quit |
+| Input                                  | Action                  |
+| -------------------------------------- | ----------------------- |
+| `W` / `S`                              | Move forward / backward |
+| `A` / `D`                              | Strafe left / right     |
+| `←` / `→` or horizontal mouse movement | Turn                    |
+| Hold either `Shift` key while moving   | Run                     |
+| `Esc` or close the window              | Quit                    |
 
 ## How a frame takes shape
 
@@ -83,16 +85,16 @@ On Apple Silicon, you can [run the standalone benchmark under Rosetta](docs/asse
 
 ## Documentation
 
-| Guide | What it covers |
-|---|---|
+| Guide                                | What it covers                                                     |
+| ------------------------------------ | ------------------------------------------------------------------ |
 | [Architecture](docs/architecture.md) | The game loop, movement, collision detection, and memory ownership |
-| [Raycasting](docs/raycasting.md) | Camera geometry, DDA, and perpendicular depth |
-| [Rendering](docs/rendering.md) | Wall projection, clipping, and texture coordinates |
-| [Maps](docs/maps.md) | File format, a playable example, and loader diagnostics |
-| [Textures](docs/textures.md) | Procedural brickwork, BMP decoding, and pixel formats |
-| [Assembly](docs/assembly.md) | Build selection, calling convention, and the inner loop |
-| [Benchmarks](docs/benchmarks.md) | Pixel comparisons, timings, and limits of the measurements |
-| [Function reference](docs/api.md) | Public interfaces, helper functions, and data contracts |
+| [Raycasting](docs/raycasting.md)     | Camera geometry, DDA, and perpendicular depth                      |
+| [Rendering](docs/rendering.md)       | Wall projection, clipping, and texture coordinates                 |
+| [Maps](docs/maps.md)                 | File format, a playable example, and loader diagnostics            |
+| [Textures](docs/textures.md)         | Procedural brickwork, BMP decoding, and pixel formats              |
+| [Assembly](docs/assembly.md)         | Build selection, calling convention, and the inner loop            |
+| [Benchmarks](docs/benchmarks.md)     | Pixel comparisons, timings, and limits of the measurements         |
+| [Function reference](docs/api.md)    | Public interfaces, helper functions, and data contracts            |
 
 ## Credits and license
 
