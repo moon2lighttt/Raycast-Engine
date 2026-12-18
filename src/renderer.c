@@ -100,11 +100,11 @@ static uint32_t wallColor(int wallId) {
   case 1:
     return 0xFF9c311cu; // Red
   case 2:
-    return 0xFF3a9449u; // Green
+    return 0xFF193c3eu; // Green
   case 3:
-    return 0xFF5ea5ccu; // Blue
+    return 0xFF5a6988u; // Blue
   case 4:
-    return 0xFFedd011u; // Yellow
+    return 0xFFe4a672u; // Yellow
   default:
     return 0xFFded145u;
   }
