@@ -1,8 +1,30 @@
 [Raycast Engine](../README.md) / Rendering
 
-# From a wall hit to a pixel
+# From a scanline to a finished frame
 
 In the [raycasting example](raycasting.md), the ray for `x = 120` hits wall 1 at $(1,2.64375)$ with depth $t=4.5$. We can now predict the values that the [renderer](../src/renderer.c) writes to the framebuffer.
+
+## Cast the floor and ceiling
+
+The camera sits halfway between two horizontal planes. [`floorCasting`](../src/renderer.c) visits rows 240 through 479. Every pixel in a row shares a depth $z$ because the camera looks horizontally. The half-pixel offset samples the row center and keeps the first denominator positive.
+
+$$
+z=\frac{240}{y+0.5-240},\qquad
+p_0=P+z(d-q),\qquad
+\Delta p=\frac{2zq}{640}
+$$
+
+Here $P$ is the player position, $d$ is the view direction and $q$ is the camera plane vector. The first point lies on the leftmost ray. Each column advances by $\Delta p$. The renderer only needs one division for the depth of the entire row.
+
+For each world coordinate $w$, `wrapTexel` takes $\lfloor64w\rfloor$ modulo 64 and adjusts negative remainders into the range 0–63. Both textures repeat once per map cell. The renderer reads the same texture coordinates from the stone floor at row $y$ and the wood ceiling at row $479-y$.
+
+| Floor row | Ceiling row | Depth |
+|---:|---:|---:|
+| 240 | 239 | 480.00 |
+| 293 | 186 | 4.49 |
+| 479 | 0 | 1.00 |
+
+Both surfaces pass through `darken` once at every distance. The wall pass then overwrites the rows covered by each projected strip.
 
 ## Project the wall
 
@@ -12,7 +34,7 @@ $$
 H=\frac{480}{t}=106.666\ldots,\qquad h=\min(480,\lfloor H\rfloor)=106
 $$
 
-Integer division gives `start = (480 - 106) / 2 = 187`. The last visible row is $187+106-1=292$. The sky and floor remain visible at rows 186 and 293. The drawing function receives `&framebuffer->pixels[187]`, so its local row 0 corresponds to screen row 187.
+Integer division gives `start = (480 - 106) / 2 = 187`. The last visible row is $187+106-1=292$. The ceiling and floor remain visible at rows 186 and 293. The drawing function receives `&framebuffer->pixels[187]`, so its local row 0 corresponds to screen row 187.
 
 [Projecting a wall hit onto the view direction](https://lodev.org/cgtutor/images/raycastperpwalldist2.png) · Diagram by [Lode Vandevenne](https://lodev.org/cgtutor/raycasting.html#Untextured_Raycaster_)
 
@@ -38,14 +60,14 @@ $$
 
 Here $T\approx186.667$, $s=0.6$, and $p_0\approx0.5$. On each iteration, [`drawColumnC`](../src/column.c) truncates the position to an integer, reads `tex->pixels[texY][41]`, and advances by one step. The final sample is at $p_{105}\approx63.5$.
 
-| Screen row | Texture row or background | ARGB8888 value |
+| Screen row | Wall texture row or surface | ARGB8888 value |
 |---:|---|---|
-| 186 | Sky | `0xFF202C40` |
+| 186 | Wood ceiling | `0xFF452917` |
 | 187 | 0 | `0xFF302A32` |
 | 188 | 1 | `0xFFCE988E` |
 | **190** | **2** | **`0xFF9C311C`** |
 | 292 | 63 | `0xFFCE988E` |
-| 293 | Floor | `0xFF494551` |
+| 293 | Stone floor | `0xFF202020` |
 
 For pixel (120, 190), three steps have elapsed since row 187. The texture position is $0.5+3\cdot0.6=2.3$, so the renderer reads row 2 of the red brick texture.
 
@@ -62,5 +84,9 @@ return 0xFF000000u | ((color >> 1) & 0x007F7F7Fu);
 ```
 
 `SIDE_X` preserves the sampled color. Our 106-pixel column uses C even when assembly is available. The [assembly guide](assembly.md) explains how the engine handles shorter columns.
+
+## Draw the sprites
+
+The wall pass stores `hit.t` in `wallDepth[x]` for each valid hit. Once all columns are complete, [`drawBarrels`](sprites.md) uses that buffer to hide the parts of each sprite covered by a nearer wall. The barrel texture keeps its stored brightness. SDL2 then presents the finished framebuffer.
 
 [Texture formats](textures.md) · [Benchmark results](benchmarks.md)

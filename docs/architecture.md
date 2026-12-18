@@ -2,14 +2,22 @@
 
 # From input to a finished frame
 
-[`main`](../src/main.c) selects the map file and calls `mapLoad`. Once the loader accepts the map, `runGame` initializes the player, opens a window, and creates an SDL surface around the framebuffer. `initWallTextures` prepares all five textures before the loop starts. The BMP file is read only once.
+[`main`](../src/main.c) selects the map file and calls `mapLoad`. The loader stores walls in a grid and records the player spawn and [barrel positions](maps.md#tile-reference) separately.
+
+## Startup
+
+1. `runGame` initializes the player. If the level contains a barrel, `initBarrelTexture` must load `assets/textures/barrel.bmp` before the window opens. A failed load ends the run.
+2. SDL2 creates the window. An SDL surface wraps the existing 640 × 480 ARGB8888 framebuffer.
+3. `initWallTextures` generates the floor, ceiling and five wall textures. It tries to replace the fifth wall texture with `secret_panel.bmp`. If the file cannot be decoded, the generated bricks remain available.
+
+Both file paths are relative to the working directory. All texture initialization happens before the game loop.
 
 ## The game loop
 
 1. [`pollInput`](../src/input.c) collects mouse motion and window events, then reads the keyboard. An exit request breaks the loop.
 2. `runGame` converts the difference between two SDL performance counter readings to seconds.
 3. [`playerUpdate`](../src/player.c) rotates the view, computes the movement vector, and checks for collisions.
-4. [`renderFrame`](../src/renderer.c) fills the sky and floor. For each column, it calls [`castRay`](../src/raycast.c), finds the texture coordinate, and draws the visible part of the wall.
+4. [`renderFrame`](../src/renderer.c) draws three passes. It samples the floor and ceiling by row, casts a wall ray per column and records its depth, then draws the [barrels](sprites.md) from far to near.
 5. `SDL_BlitSurface` copies the finished frame to the window surface. `SDL_UpdateWindowSurface` presents it.
 
 ## Input and time
@@ -48,15 +56,21 @@ If $v$ is zero, the player stays in place. Otherwise normalization keeps diagona
 
 `canMove` tests the four corners of a square centered on the proposed position. Its half-width is 0.18 cells. Every corner must land in an empty cell. The engine tries the X step first, then the Y step using the accepted X position. A wall can block one component while the other moves the player along its surface.
 
+A barrel cell is empty in the collision grid. Players can pass through barrels even when a barrel covers much of the screen. The depth test in the renderer affects which pixels are visible. Only `canMove` decides whether a step succeeds.
+
 ## Memory ownership
 
 | Resource | Owner and lifetime |
 |---|---|
 | `Map *` | `mapLoad` allocates it. `main` calls `mapDestroy` after `runGame` returns. |
+| `Barrels` | Stored inside `Map`. The pointer returned by `mapBarrels` is valid until `mapDestroy`. |
 | `Player` | Local to `runGame` and updated in place. |
 | `InputState` | A fresh value for each frame. |
 | `RayHit` | A value returned for one column. |
 | `walls[5]` | Static storage in the renderer. The pixels occupy 81,920 bytes. |
+| `floorTile`, `ceilingTile`, `barrel` | Three static textures occupy another 49,152 bytes. All barrels share one bitmap. |
+| `wallDepth[640]` | Local to `renderFrame`. Each entry holds one wall depth for the current frame. |
+| `visible[32]` | Local to `drawBarrels`. Holds the projected centers and depths for sorting. |
 | `Framebuffer` | Static storage in `runGame`. The pixels occupy 1,228,800 bytes. |
 | `frame` | An SDL surface that wraps the existing pixel buffer. `SDL_FreeSurface` releases the wrapper. |
 | `screenSurface` | Owned by the window. |

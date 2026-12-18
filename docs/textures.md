@@ -1,8 +1,24 @@
 [Raycast Engine](../README.md) / Textures
 
-# Where wall colors come from
+# Textures and color
 
-The renderer keeps five `Texture` objects in `walls`. Wall IDs begin at 1, so `hit.wallId = 5` selects `walls[4]`. Each texture holds $64\cdot64\cdot4=16{,}384$ bytes of pixel data.
+Each [`Texture`](../include/texture.h) contains 64 × 64 ARGB8888 pixels. The renderer reserves eight textures, each with 16,384 bytes of pixel data. The game loads the BMP files relative to the repository root.
+
+| Surface | Source | If the file is missing or invalid |
+|---|---|---|
+| Walls 1–4 | Procedural brickwork | No file needed |
+| Wall 5 | [secret_panel.bmp](../assets/textures/secret_panel.bmp) | Prints a warning and keeps the generated bricks |
+| Floor and ceiling | Procedural stone and wood | No files needed |
+| All barrels | [barrel.bmp](../assets/textures/barrel.bmp) | A level containing `B` stops before SDL opens a window. Other levels skip this load. |
+
+## Floor and ceiling
+
+[`initPlanes`](../src/renderer.c) starts each run with the same seed, 42. A small variation from −8 to +7 gives the surfaces a repeatable grain. Each 64 × 64 tile covers one map cell.
+
+- **Floor.** Stone blocks measure 32 × 16 texels. Alternate rows shift by 16 texels. The same intensity goes into red, green and blue.
+- **Ceiling.** Each wooden board is 16 texels wide. A sine wave bends the grain. The red, green and blue channels receive 75%, 45% and 25% of the wood intensity, with integer truncation.
+
+[`floorCasting`](rendering.md#cast-the-floor-and-ceiling) halves each channel once. A wood intensity of 160 gives RGB (120, 72, 40) in the texture and (60, 36, 20) on screen. This factor stays constant with distance.
 
 ## Procedural brickwork
 
@@ -20,6 +36,31 @@ The renderer checks these conditions in order.
 2. If either coordinate is 1, draw a highlight.
 3. If `u == 15` or `v == 7`, darken the right or bottom edge.
 4. Fill the remaining pixels with the base color for that wall.
+
+Wall IDs start at 1, so `hit.wallId = 5` selects `walls[4]`. The base colors below precede the edge highlights and any [face shading](rendering.md#shade-the-face-and-choose-the-implementation).
+
+| Wall ID | 1 | 2 | 3 | 4 | 5 fallback |
+|---|---|---|---|---|---|
+| RGB | `#9C311C` | `#193C3E` | `#5A6988` | `#E4A672` | `#DED145` |
+
+## Prepare a barrel sprite
+
+Draw on a 64 × 64 transparent canvas. Center the barrel horizontally and place its base at the bottom. Keep the margins when exporting. The [sprite renderer](sprites.md#keep-the-base-on-the-floor) scales the entire canvas to 80% of the projected wall height.
+
+The loader accepts 24-bit BMPs, which have no alpha channel. Reserve **pure magenta (`#FF00FF`)** for transparency. When `drawBarrel` reads `0xFFFF00FF`, it leaves the existing framebuffer pixel untouched. Black and every other color remain visible. Walls do not use this color key.
+
+If you have ImageMagick 7, export a 64 × 64 RGBA image to `assets/barrel.png` and run the following commands. The output goes to `build/` so the bundled artwork stays intact.
+
+```bash
+mkdir -p build
+magick assets/barrel.png \
+  -channel A -threshold 50% +channel \
+  -background '#ff00ff' -alpha remove -alpha off \
+  -type TrueColor -depth 8 -compress none BMP3:build/barrel.bmp
+file build/barrel.bmp
+```
+
+Check for `64 x 64 x 24`. To use the result, replace `assets/textures/barrel.bmp` with that file and restart the [two-barrel room](maps.md#a-playable-example). The repository ignores PNG and Aseprite sources. Commit the BMP if you want to share a new texture.
 
 ## Replace the panel
 

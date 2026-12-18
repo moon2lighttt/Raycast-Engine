@@ -6,15 +6,13 @@
        width="640">
 </p>
 
-A first-person software renderer written in **C11** with **SDL2**. The engine casts one ray per screen column through a 2D grid, finds the first wall, and draws a vertical strip of its texture.
+A first-person software renderer written in **C11** with **SDL2**. The CPU draws a 640 × 480 scene from a text map. It casts rays through a grid for the walls, projects textures onto the floor and ceiling, and draws barrel sprites that can disappear behind corners.
 
-Explore two levels, try two smaller texture demos, or [build your own map](docs/maps.md) in a text editor. You can switch maps without recompiling.
-
-[Choose a map](#choose-a-map) · [Trace a ray by hand](docs/raycasting.md) · [Compare C and assembly](docs/benchmarks.md) · [Function reference](docs/api.md)
+[Build and run](#build-and-run) · [Choose a map](#choose-a-map) · [Build a room](docs/maps.md) · [Trace a ray](docs/raycasting.md) · [Compare C and assembly](docs/benchmarks.md)
 
 ## Build and run
 
-You need a C11 compiler, CMake, and the SDL2 development files, including the SDL2 CMake configuration. The commands below assume a single-configuration generator such as Ninja or Unix Makefiles.
+You need a C11 compiler, CMake and the SDL2 development files. The commands below use a single-configuration generator such as Ninja or Unix Makefiles.
 
 | Platform                                             | Install dependencies                                 |
 | ---------------------------------------------------- | ---------------------------------------------------- |
@@ -29,24 +27,7 @@ cmake --build build --parallel
 ./build/raycast-engine
 ```
 
-Run the executable **from the repository root**. The engine resolves the default map and the BMP texture relative to the working directory. The Linux x86-64 build was tested with GCC 14.2, CMake 3.31, and SDL2 2.32.
-
-## Choose a map
-
-The engine opens `level01.map` by default. Pass a map path as the only argument to start elsewhere.
-
-```bash
-./build/raycast-engine assets/maps/level02.map
-```
-
-| Map                                    | Size in cells | What to look for                                                                              |
-| -------------------------------------- | ------------: | --------------------------------------------------------------------------------------------- |
-| [level01.map](assets/maps/level01.map) |       24 × 24 | Follow the long central passage and look for a single panel in the green brick wall.          |
-| [level02.map](assets/maps/level02.map) |       47 × 19 | Explore the wider layout and find the three panels at the end of the red corridor.            |
-| [panel.map](assets/maps/panel.map)     |        10 × 9 | Turn left by a quarter turn to see the BMP texture across three adjacent tiles.               |
-| [secret.map](assets/maps/secret.map)   |        10 × 9 | Every wall uses the same BMP texture. Turn a corner to compare the shading on adjacent faces. |
-
-To test the map loader, run `./build/raycast-engine assets/maps/error.map`. This [intentionally invalid map](assets/maps/error.map) has a second player spawn at line 2, column 3. The engine reports the error and exits before opening a window.
+Run the executable **from the repository root**. The engine looks for maps and textures relative to the current working directory. The default level needs [barrel.bmp](assets/textures/barrel.bmp). If [secret_panel.bmp](assets/textures/secret_panel.bmp) fails to load, the engine uses procedural brickwork for wall 5.
 
 ## Controls
 
@@ -58,17 +39,34 @@ To test the map loader, run `./build/raycast-engine assets/maps/error.map`. This
 | Hold either `Shift` key while moving   | Run                     |
 | `Esc` or close the window              | Quit                    |
 
+## Choose a map
+
+The engine opens `level01.map` by default. Pass a map path as the only argument to start elsewhere.
+
+```bash
+./build/raycast-engine assets/maps/level02.map
+```
+
+| Map                                    | Size in cells | What to look for                                                                                                             |
+| -------------------------------------- | ------------: | ---------------------------------------------------------------------------------------------------------------------------- |
+| [level01.map](assets/maps/level01.map) |       24 × 24 | Seven barrels, blue brick pillars and a panel in the green wall. Turn slightly left at the start to face the nearest barrel. |
+| [level02.map](assets/maps/level02.map) |       51 × 26 | Rows of red pillars near the spawn and a single panel in the blue corridor at the bottom of the map.                         |
+| [panel.map](assets/maps/panel.map)     |        10 × 9 | Turn left by a quarter turn to see three adjacent panels.                                                                    |
+| [secret.map](assets/maps/secret.map)   |        10 × 9 | Every wall uses the same BMP. Turn a corner to compare the shading on adjacent faces.                                        |
+
+Edit a map and restart the program to try a new layout. The [map guide](docs/maps.md) includes a room with two barrels and an example of a [loader diagnostic](docs/maps.md#read-a-diagnostic).
+
 ## How a frame takes shape
 
-The CPU fills a 640 × 480 ARGB8888 framebuffer. A grid traversal algorithm called DDA finds each wall hit. The renderer projects the wall onto the screen, samples a 64 × 64 texture, and shades faces according to their orientation. SDL2 handles input, timing, and presentation.
+1. **Floor and ceiling.** Each horizontal scanline gives the world coordinates for one row of stone tiles and the matching row of wooden boards above it.
+2. **Walls.** A Digital Differential Analyzer (DDA) steps through the grid for each screen column. The renderer draws a vertical texture strip and saves the wall depth.
+3. **Sprites.** The renderer draws barrels from far to near. A depth test hides the parts behind walls. Transparent pixels leave the scene underneath visible.
 
-At the starting position on `panel.map`, the ray for **column 120** crosses seven grid boundaries and hits a red wall. The wall occupies rows 187 through 292. Follow the [seven crossings](docs/raycasting.md) and [calculate the color of pixel (120, 190)](docs/rendering.md).
-
-[Two rays meeting walls on a grid](https://lodev.org/cgtutor/images/raycastgrid.gif) · Diagram by [Lode Vandevenne](https://lodev.org/cgtutor/raycasting.html#The_Basic_Idea_)
+SDL2 presents the completed framebuffer. To follow the calculations, [trace column 120](docs/raycasting.md) on `panel.map`, [calculate the color of pixel (120, 190)](docs/rendering.md#select-texture-rows), or [see how a wall hides half a barrel](docs/sprites.md).
 
 ## Optional x86-64 assembly
 
-On x86-64 Linux and macOS, the default build uses [assembly](asm/column_x86_64.S) for wall columns up to 32 pixels tall and C for taller columns. Native ARM64 and Windows builds use C for all columns.
+On x86-64 Linux and macOS, the default build uses [assembly](asm/column_x86_64.S) for wall columns up to 32 pixels tall and C for taller columns. Native ARM64 and Windows builds use C for all columns. The floor, ceiling and sprites always use C.
 
 If CMake prints `Wall columns: C + x86-64 ASM`, run the equivalence test and the benchmark from the repository root.
 
@@ -85,21 +83,22 @@ cmake --build build/c-only --parallel
 ./build/c-only/raycast-engine
 ```
 
-On Apple Silicon, you can [run the standalone benchmark under Rosetta](docs/assembly.md#apple-silicon). The [measurements](docs/benchmarks.md) show how the results vary with the platform and the height of the columns.
+On Apple Silicon, you can [run the standalone benchmark under Rosetta](docs/assembly.md#apple-silicon).
 
 ## Documentation
 
-| Guide                                | What it covers                                                     |
-| ------------------------------------ | ------------------------------------------------------------------ |
-| [Architecture](docs/architecture.md) | The game loop, movement, collision detection, and memory ownership |
-| [Raycasting](docs/raycasting.md)     | Camera geometry, DDA, and perpendicular depth                      |
-| [Rendering](docs/rendering.md)       | Wall projection, clipping, and texture coordinates                 |
-| [Maps](docs/maps.md)                 | File format, a playable example, and loader diagnostics            |
-| [Textures](docs/textures.md)         | Procedural brickwork, BMP decoding, and pixel formats              |
-| [Assembly](docs/assembly.md)         | Build selection, calling convention, and the inner loop            |
-| [Benchmarks](docs/benchmarks.md)     | Pixel comparisons, timings, and limits of the measurements         |
-| [Function reference](docs/api.md)    | Public interfaces, helper functions, and data contracts            |
+| Guide                                | What it covers                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| [Maps](docs/maps.md)                 | Create a room, place barrels and interpret loader errors               |
+| [Textures](docs/textures.md)         | Generate surfaces and prepare 24-bit BMPs with a transparency key      |
+| [Architecture](docs/architecture.md) | Follow the game loop, movement checks and resource lifetimes           |
+| [Raycasting](docs/raycasting.md)     | Trace a ray through seven grid crossings and calculate depth           |
+| [Rendering](docs/rendering.md)       | Project horizontal surfaces and sample a wall column                   |
+| [Sprites](docs/sprites.md)           | Place a billboard on the floor and check it against the depth buffer   |
+| [Assembly](docs/assembly.md)         | Understand target selection, the calling convention and the inner loop |
+| [Benchmarks](docs/benchmarks.md)     | Compare pixels on four maps and interpret column timings               |
+| [Function reference](docs/api.md)    | Look up public interfaces and internal helpers                         |
 
 ## Credits and license
 
-The raycasting approach follows [Lode Vandevenne’s Computer Graphics Tutorial](https://lodev.org/cgtutor/raycasting.html). The [MIT license](LICENSE) covers the project code. The linked diagrams belong to Lode Vandevenne.
+The renderer follows Lode Vandevenne’s tutorials on [raycasting](https://lodev.org/cgtutor/raycasting.html), [floor and ceiling casting](https://lodev.org/cgtutor/raycasting2.html) and [sprites](https://lodev.org/cgtutor/raycasting3.html). The linked tutorial diagrams belong to Lode Vandevenne. The [MIT license](LICENSE) covers the project code.

@@ -4,6 +4,8 @@
 
 Assembly was faster for heights 1–32 in all five Linux x86-64 runs below. For heights 1–480, the winner varied between runs. Under Rosetta, C was faster in both ranges in the recorded run. Treat the threshold of 32 in [`column.h`](../include/column.h) as a choice to retest on each target.
 
+The two checks below answer different questions. The first compares wall columns in isolation. The second runs the complete renderer, including the floor, ceiling and any barrel sprites, while switching only the wall drawing routine.
+
 ## 1. Check pixel equivalence
 
 From the repository root on x86-64 Linux or macOS with SDL2 installed, run the following commands.
@@ -21,19 +23,21 @@ Expect `C and ASM outputs match.` If CMake prints `Wall columns: C`, it skips th
 
 ## 2. Count assembly calls in real frames
 
-The following experiment keeps the player at the spawn point and rotates the camera in one-degree steps. For each angle, it renders the frame twice. A linker wrapper sends assembly calls to C on the first pass, then counts and forwards them to assembly on the second. The comparison covers the entire framebuffer.
+On [revision 8cc3838](https://github.com/moon2lighttt/Raycast-Engine/commit/8cc38386486721ee57b053848da8daa65d0b53f6), the following experiment keeps the player at the spawn point and rotates the camera in one-degree steps. For each angle, it renders the frame twice. A linker wrapper sends assembly calls to C on the first pass, then counts and forwards them to assembly on the second. The comparison covers all 640 × 480 pixels, including the seven barrels on `level01.map` whenever they are visible. The table counts only wall calls on the second pass.
 
 | Map | Assembly calls in the first frame | Assembly calls over one turn | Matching frames |
 |---|---:|---:|---:|
 | `level01.map` | 244 / 640 | 26,123 / 230,400 (11.34%) | 360 / 360 |
+| `level02.map` | 0 / 640 | 15,072 / 230,400 (6.54%) | 360 / 360 |
 | `panel.map` | 0 / 640 | 0 / 230,400 | 360 / 360 |
+| `secret.map` | 0 / 640 | 0 / 230,400 | 360 / 360 |
 
-Why zero calls on the smaller map? For positive depth, $\lfloor480/t\rfloor\le32$ requires $t>480/33\approx14.55$. Every ray from this spawn hits a wall sooner. To see the assembly path in action, start on `level01.map` and look straight ahead. The fraction of calls differs from the fraction of time spent drawing them because short columns contain fewer pixels.
+Why zero calls on both small maps? For positive depth, $\lfloor480/t\rfloor\le32$ requires $t>480/33\approx14.55$. From either small map’s spawn, every ray hits a wall sooner. On `level02.map` the spawn faces a nearby pillar, but turning reveals longer sight lines. To see the assembly path in action, start on `level01.map` and look straight ahead. The fraction of calls differs from the fraction of time spent drawing them because short columns contain fewer pixels.
 
 <details>
-<summary>Reproduce the 720-frame comparison on Linux x86-64</summary>
+<summary>Reproduce the 1,440-frame comparison on Linux x86-64</summary>
 
-This optional experiment uses GNU linker wrapping and runs separately from CTest. Run both blocks from the repository root. The first writes a temporary C source file inside `build/`.
+This optional experiment uses GNU linker wrapping and runs separately from CTest. Run both blocks from the repository root. The first writes a temporary C source file inside `build/`. Keep both bundled BMP files in `assets/textures/` to reproduce the same scenes. The code checks for a missing barrel texture because the default map contains `B` markers.
 
 ```bash
 mkdir -p build
@@ -71,6 +75,12 @@ static int checkMap(const char *path) {
     return EXIT_FAILURE;
   }
 
+  if (mapBarrels(map)->count > 0 && !initBarrelTexture()) {
+    fprintf(stderr, "%s: cannot load barrel.bmp\n", path);
+    mapDestroy(map);
+    return EXIT_FAILURE;
+  }
+
   int total = 0;
   for (int angle = 0; angle < 360; ++angle) {
     double theta = angle * acos(-1.0) / 180.0;
@@ -98,7 +108,11 @@ int main(void) {
   initWallTextures();
   if (checkMap("assets/maps/level01.map") != EXIT_SUCCESS)
     return EXIT_FAILURE;
-  return checkMap("assets/maps/panel.map");
+  if (checkMap("assets/maps/level02.map") != EXIT_SUCCESS)
+    return EXIT_FAILURE;
+  if (checkMap("assets/maps/panel.map") != EXIT_SUCCESS)
+    return EXIT_FAILURE;
+  return checkMap("assets/maps/secret.map");
 }
 END_C
 ```
@@ -123,7 +137,7 @@ gcc -O2 -std=c11 -DRAYCAST_USE_ASM -Iinclude \
 
 The test alternates the order of the implementations across nine samples. Each sample contains 1,200 passes for heights up to 32 or 100 passes for heights up to 480. The table reports the median time per pass for each implementation in **microseconds per 640 columns**.
 
-The speed ratio is $S=T_C/T_{ASM}$. A value above 1 favors assembly. The timings include column setup and drawing. They exclude input, DDA traversal, and window presentation.
+The speed ratio is $S=T_C/T_{ASM}$. A value above 1 favors assembly. The timings include column setup and drawing. They exclude input, floor and ceiling casting, DDA traversal, sprite projection, depth tests and window presentation.
 
 ### Linux x86-64
 
@@ -152,6 +166,6 @@ Rosetta translates both x86-64 implementations. The native ARM64 game uses C. Th
 
 ## 4. Interpret the results
 
-The benchmark measures the cost of drawing columns. It cannot establish an FPS improvement for the entire game. To measure the effect on frame time, replay the same camera path in both builds and time `renderFrame`. The 720-frame test above checks output equivalence and counts calls without timing the renderer.
+The benchmark measures the cost of drawing columns. It cannot establish an FPS improvement for the entire game. To measure the effect on frame time, replay the same camera path in both builds and time `renderFrame`. The 1,440-frame test above checks output equivalence and counts calls without timing the renderer.
 
 [Assembly guide](assembly.md) · [Build and run](../README.md#build-and-run)

@@ -4,6 +4,12 @@
 
 [`drawWallColumn`](../src/renderer.c) computes the visible height, the initial texture position, and the sampling step. It then calls [`drawColumnC`](../src/column.c) or [`drawColumnAsm`](../asm/column_x86_64.S). Both use the [`ColumnFn`](../include/column.h) signature. The caller clips the column and supplies valid texture coordinates, so the inner loop can skip bounds checks.
 
+## Which parts of the frame use assembly?
+
+Only the innermost wall strip loop has an assembly implementation. Both builds run [floor and ceiling casting](rendering.md#cast-the-floor-and-ceiling), DDA, texture selection and [sprite drawing](sprites.md) in C. The renderer saves `wallDepth[x]` before it selects a column function. The sprite pass therefore reads the same depth buffer in either build.
+
+For example, the [106-pixel wall strip](rendering.md#project-the-wall) in `panel.map` uses C. A distant wall at depth 16 projects to 30 pixels and uses assembly in a supported build. A 30-pixel barrel still uses `drawBarrel` in C.
+
 ## Three decisions determine which code runs
 
 1. **Configuration.** [CMake](../CMakeLists.txt) checks `RAYCAST_USE_ASM`, the target operating system, the target architecture, and the pointer size. An explicit `CMAKE_OSX_ARCHITECTURES` takes precedence on macOS. On a supported target, CMake adds the `.S` source and defines the preprocessor macro `RAYCAST_USE_ASM`.
@@ -60,6 +66,6 @@ arch -x86_64 ./build/bench_column_x86_64 --check
 arch -x86_64 ./build/bench_column_x86_64
 ```
 
-The standalone test has no SDL2 dependency. Building the entire engine with `-DCMAKE_OSX_ARCHITECTURES=x86_64` also requires an x86-64 build of SDL2. Rosetta translates both implementations in the test.
+The standalone test uses synthetic wall columns and needs neither SDL2 nor the map and texture files. Building the entire engine with `-DCMAKE_OSX_ARCHITECTURES=x86_64` also requires an x86-64 build of SDL2. Rosetta translates both implementations in the test.
 
 [Results and interpretation](benchmarks.md) · [Build the engine](../README.md#build-and-run)

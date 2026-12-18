@@ -64,6 +64,8 @@ DDA compares `sideX` and `sideY`, saves the smaller value in `hit.t`, and advanc
 
 The first wall has `wallId = 1` and `side = SIDE_X`. The ray hits $H(4.5)=(1,2.64375)$. The boundary is at $X=1$, and the wall cell immediately to its left has index 0.
 
+A `B` marker never ends this traversal. [The map loader](maps.md#tile-reference) puts its position in a separate list and returns `MAP_EMPTY` for the cell. The ray can therefore reach the wall behind a barrel.
+
 ## 4. Use perpendicular depth
 
 The distance traveled along a ray is $t\lVert r\rVert$. Even when a wall runs parallel to the screen, rays near the edges travel farther than the center ray. Using this length for projection would make the wall appear shorter at both edges, producing a fisheye effect.
@@ -78,4 +80,16 @@ $$
 
 This is why `renderFrame` leaves `rayDir` unnormalized. The value in `hit.t` already gives the depth needed for projection. Normalizing each ray would change the meaning of $t$.
 
-[Next — Project the hit onto 106 screen rows](rendering.md)
+## 5. Reuse depth across the frame
+
+The same camera model drives three calculations in [`renderer.c`](../src/renderer.c).
+
+| Surface | How the renderer obtains depth | What it does with the result |
+|---|---|---|
+| Floor and ceiling | Compute one depth per pair of rows from the distance to the horizon. | Step across the map to sample both textures. |
+| Wall | Take `hit.t` from the first valid hit along each ray. | Project the strip and store its depth in `wallDepth[x]`. |
+| Barrel | Project the offset from the player onto $d$ with a dot product. | Compare the result against the wall depth in every covered column. |
+
+For a column without a valid hit, `wallDepth[x]` stays at `INFINITY`. The [two-barrel example](sprites.md#test-each-column-against-the-wall) shows two neighboring rays that pass on opposite sides of a wall edge.
+
+[Next — Project the hit onto 106 screen rows](rendering.md#project-the-wall)
