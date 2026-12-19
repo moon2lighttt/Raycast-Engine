@@ -6,11 +6,15 @@ A map is a rectangular grid of ASCII characters. Each character represents one s
 
 ## A playable example
 
-Run these commands in Bash or Zsh from the repository root after [building the engine](../README.md#build-and-run). They create a temporary map in `build/` and use the bundled [barrel texture](../assets/textures/barrel.bmp).
+After [building the engine](../README.md#build-and-run), launch the [room used by the collision test](../tests/maps/barrels.map) from the repository root. See the [Windows launch command](windows.md#3-launch-the-engine) if you used MSYS2.
 
 ```bash
-mkdir -p build
-cat > build/room.map <<'MAP'
+./build/raycast-engine tests/maps/barrels.map
+```
+
+To design your own room, copy this layout into a new text file and pass its path to the executable.
+
+```text
 111111111111
 100000000001
 100003000001
@@ -20,8 +24,6 @@ cat > build/room.map <<'MAP'
 10B000000001
 100000000001
 111111111111
-MAP
-./build/raycast-engine build/room.map
 ```
 
 ![A barrel directly ahead and a second one partly hidden by green brickwork](images/barrels.webp)
@@ -34,7 +36,7 @@ The player starts at `(8.5, 4.5)` facing left on the map. The first barrel stand
 |---|---|---|
 | `0` | Empty cell | Yes |
 | `P` | Player spawn | Yes |
-| `B` | Decorative barrel | Yes |
+| `B` | Solid barrel | Around the circular base |
 | `1` | Red brick | No |
 | `2` | Dark green brick | No |
 | `3` | Blue brick | No |
@@ -43,7 +45,7 @@ The player starts at `(8.5, 4.5)` facing left on the map. The first barrel stand
 
 Coordinates start at zero in the upper left. X increases to the right and Y increases downward. The center of cell `(x, y)` is `(x + 0.5, y + 0.5)`. The player always starts facing `(-1, 0)`.
 
-The loader records the positions of `P` and `B` separately and writes `MAP_EMPTY` into their grid cells. A barrel can hide part of a wall on screen, but the wall ray travels through its cell. The current movement check also lets the player walk through barrels.
+The loader records the positions of `P` and `B` separately and writes `MAP_EMPTY` into their grid cells. A barrel can hide part of a wall on screen, but the wall ray travels through its cell. The [movement check](architecture.md#movement-and-collisions) tests the circular base of each barrel separately. A player can step into the edge of a barrel cell while keeping clear of its center.
 
 ## Format rules
 
@@ -82,6 +84,7 @@ The second row of [the invalid map](../assets/maps/error.map) reads `2PP1`. The 
 | [level02.map](../assets/maps/level02.map) | 51 × 26 | (46, 4) | 0 |
 | [panel.map](../assets/maps/panel.map) | 10 × 9 | (5, 4) | 0 |
 | [secret.map](../assets/maps/secret.map) | 10 × 9 | (5, 4) | 0 |
+| [barrels.map](../tests/maps/barrels.map) | 12 × 9 | (8, 4) | 2 |
 | [error.map](../assets/maps/error.map) | 4 × 3 | Duplicate spawn | 0 |
 
 [Texture formats](textures.md) · [Map functions](api.md#map-loading)

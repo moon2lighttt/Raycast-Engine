@@ -21,7 +21,7 @@ For example, the [106-pixel wall strip](rendering.md#project-the-wall) in `panel
 | Linux or macOS targeting x86-64 | C and assembly, plus the `bench_column` executable |
 | Native Apple Silicon or Linux ARM64 | C only |
 | macOS targeting multiple architectures at once | C only. The architecture check expects one matching name. |
-| Windows, including x86-64 | C only. The assembly would need the Windows x64 calling convention and COFF support. |
+| [Windows, including x86-64](windows.md) | C only. The assembly would need the Windows x64 calling convention and COFF support. |
 
 An option value of `ON` allows assembly when the target supports it. The configuration log reports `Wall columns: C` or `Wall columns: C + x86-64 ASM`. In the latter case, two `_Static_assert` checks verify that the C row sizes match the constants in the assembly.
 

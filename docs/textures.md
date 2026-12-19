@@ -47,6 +47,8 @@ Wall IDs start at 1, so `hit.wallId = 5` selects `walls[4]`. The base colors bel
 
 Draw on a 64 × 64 transparent canvas. Center the barrel horizontally and place its base at the bottom. Keep the margins when exporting. The [sprite renderer](sprites.md#keep-the-base-on-the-floor) scales the entire canvas to 80% of the projected wall height.
 
+The bundled sprite spans 42 of the 64 columns at its widest point. With a scale of 0.8, half its visible width is about `0.8 × 42 / 64 / 2 ≈ 0.26` cells. If you change the artwork or scale, review `barrelRadius` in [player.c](../src/player.c) and the [collision test](../tests/test_collision.c). The engine uses a fixed radius.
+
 The loader accepts 24-bit BMPs, which have no alpha channel. Reserve **pure magenta (`#FF00FF`)** for transparency. When `drawBarrel` reads `0xFFFF00FF`, it leaves the existing framebuffer pixel untouched. Black and every other color remain visible. Walls do not use this color key.
 
 If you have ImageMagick 7, export a 64 × 64 RGBA image to `assets/barrel.png` and run the following commands. The output goes to `build/` so the bundled artwork stays intact.

@@ -36,10 +36,11 @@ Include the appropriate header from `include/` to use a module. Functions marked
 
 | Function | Responsibility |
 |---|---|
-| `playerInit(player, map, spawn)` | Checks the spawn, stores the position, and sets the direction to `(-1, 0)`. Returns `false` if the player overlaps a wall. |
+| `playerInit(player, map, spawn)` | Checks the spawn, stores the position, and sets the direction to `(-1, 0)`. Returns `false` if the player overlaps a wall or a barrel. |
 | `playerUpdate(player, map, input, deltaTime)` | Updates the player's direction and position in place. Time is measured in seconds. |
 | `playerCameraPlane(player)` | Returns a perpendicular vector of length 0.66 for a unit view direction. |
-| `canMove(map, x, y)` · internal | Checks the four corners of the player's bounding square against the wall grid. Barrel cells are walkable. |
+| `canMove(map, from, x, y)` · internal | Tests the destination corners against the wall grid and the entire axis step against all barrel circles. |
+| `distanceToInterval(value, a, b)` · internal | Returns zero inside the closed interval, otherwise the distance to its nearest endpoint. The endpoints can be in either order. |
 | `rotate(v, angle)` · internal | Returns a vector rotated by the given angle in radians. |
 | `castRay(map, origin, direction)` | Finds the first nonempty cell and returns a `RayHit`. A zero direction yields an empty hit. |
 
@@ -102,4 +103,4 @@ typedef void ColumnFn(uint32_t rows[][SCREEN_WIDTH], const Texture *tex, int x,
 | `compare(a, b)` · internal | Compares two `double` values for `qsort`. |
 | `benchmark(limit, frames)` · internal | Alternates the implementations and reports median times and their ratio. |
 
-The optional [frame comparison](benchmarks.md#2-count-assembly-calls-in-real-frames) has a separate `main` that calls `checkMap` for each of the four playable maps. It loads the barrel bitmap when the map needs it. `__wrap_drawColumnAsm` directs calls to C or counts and forwards them to the assembly implementation.
+The optional [frame comparison](benchmarks.md#2-count-assembly-calls-in-real-frames) has a separate `main` that calls `checkMap` for each of the four playable maps in `assets/maps/`. It loads the barrel bitmap when the map needs it. `__wrap_drawColumnAsm` directs calls to C or counts and forwards them to the assembly implementation.

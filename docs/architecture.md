@@ -56,7 +56,11 @@ If $v$ is zero, the player stays in place. Otherwise normalization keeps diagona
 
 `canMove` tests the four corners of a square centered on the proposed position. Its half-width is 0.18 cells. Every corner must land in an empty cell. The engine tries the X step first, then the Y step using the accepted X position. A wall can block one component while the other moves the player along its surface.
 
-A barrel cell is empty in the collision grid. Players can pass through barrels even when a barrel covers much of the screen. The depth test in the renderer affects which pixels are visible. Only `canMove` decides whether a step succeeds.
+A barrel occupies a circle centered on its `B` marker. For barrel collisions the player also uses a circle. The radii are 0.26 and 0.18 cells, so the two centers must stay at least **0.44 cells apart**. The map grid stays empty at `B` so [wall rays](raycasting.md) can reach the wall behind it.
+
+For each axis step, `distanceToInterval` measures how far the barrel center lies outside the range covered on that axis. On the fixed axis the interval is just one point. The sum `dx * dx + dy * dy` gives the squared distance to the closest point of the step. If it is below `0.44 * 0.44`, the engine rejects that component. Testing the whole step catches a grazing collision even when both ends are clear. A spawn check uses a step of length zero.
+
+In the [test room](maps.md#a-playable-example), the first barrel is at `(6.5, 4.5)`. Walking straight toward it from `(8.5, 4.5)` stops the player at or just before `x = 6.94`. The exact stopping point depends on the frame time. [The regression test](../tests/test_collision.c) checks running, sliding, grazing, spawn placement and the wall ray behind the barrel.
 
 ## Memory ownership
 

@@ -10,7 +10,7 @@ The image is a 640 × 480 frame from the renderer. At row 250, column 481 shows 
 
 ## From a map marker to a billboard
 
-When [`readMap`](../src/map.c) encounters `B`, it stores the center of the cell in `Barrels.pos` and leaves the grid cell empty. All barrels share a texture. A billboard is a flat image that faces the camera, so the renderer can draw it as a rectangle on the screen.
+When [`readMap`](../src/map.c) encounters `B`, it stores the center of the cell in `Barrels.pos` and leaves the grid cell empty. The [movement check](architecture.md#movement-and-collisions) uses the same centers to block the player. All barrels share a texture. A billboard is a flat image that faces the camera, so the renderer can draw it as a rectangle on the screen.
 
 [`renderFrame`](../src/renderer.c) draws the floor, ceiling and walls first. It records the nearest wall depth for each of the 640 columns. Then `drawBarrels` projects the barrel centers and sorts them by depth.
 

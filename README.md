@@ -6,13 +6,15 @@
        width="500">
 </p>
 
-A first-person software renderer written in **C11** with **SDL2**. The CPU draws a 640 × 480 scene from a text map. It casts rays through a grid for the walls, projects textures onto the floor and ceiling, and draws barrel sprites that can disappear behind corners.
+[Watch the demo](docs/media/Raycast-Engine-Demo.mp4)
+
+A first-person software renderer written in **C11** with **SDL2**. The CPU draws a 640 × 480 scene from a text map. It casts rays through a grid for the walls, projects textures onto the floor and ceiling, and draws barrel sprites that can disappear behind corners. Barrels block movement, so you can walk around them or slide past their edges.
 
 [Build and run](#build-and-run) · [Choose a map](#choose-a-map) · [Build a room](docs/maps.md) · [Trace a ray](docs/raycasting.md) · [Compare C and assembly](docs/benchmarks.md)
 
 ## Build and run
 
-You need a C11 compiler, CMake and the SDL2 development files. The commands below use a single-configuration generator such as Ninja or Unix Makefiles.
+You need a C11 compiler, CMake and the SDL2 development files. On **Windows x64**, follow the [MSYS2 UCRT64 guide](docs/windows.md). On macOS and Linux, use the commands below with a single-configuration generator such as Ninja or Unix Makefiles.
 
 | Platform                                             | Install dependencies                                 |
 | ---------------------------------------------------- | ---------------------------------------------------- |
@@ -24,6 +26,7 @@ git clone https://github.com/moon2lighttt/Raycast-Engine.git
 cd Raycast-Engine
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
+(cd build && ctest --output-on-failure)
 ./build/raycast-engine
 ```
 
@@ -53,6 +56,8 @@ The engine opens `level01.map` by default. Pass a map path as the only argument 
 | [level02.map](assets/maps/level02.map) |       51 × 26 | Rows of red pillars near the spawn and a single panel in the blue corridor at the bottom of the map.                         |
 | [panel.map](assets/maps/panel.map)     |        10 × 9 | Turn left by a quarter turn to see three adjacent panels.                                                                    |
 | [secret.map](assets/maps/secret.map)   |        10 × 9 | Every wall uses the same BMP. Turn a corner to compare the shading on adjacent faces.                                        |
+
+To try the collision shown at **00:13** in the demo, run `./build/raycast-engine tests/maps/barrels.map`. Hold `W` until the first barrel stops you, step right with `D` and continue forward. The demo uses scripted input and adds a map and key display alongside the engine's output.
 
 Edit a map and restart the program to try a new layout. The [map guide](docs/maps.md) includes a room with two barrels and an example of a [loader diagnostic](docs/maps.md#read-a-diagnostic).
 
@@ -89,6 +94,7 @@ On Apple Silicon, you can [run the standalone benchmark under Rosetta](docs/asse
 
 | Guide                                | What it covers                                                         |
 | ------------------------------------ | ---------------------------------------------------------------------- |
+| [Windows](docs/windows.md)           | Install the toolchain, build, run tests and resolve DLL errors         |
 | [Maps](docs/maps.md)                 | Create a room, place barrels and interpret loader errors               |
 | [Textures](docs/textures.md)         | Generate surfaces and prepare 24-bit BMPs with a transparency key      |
 | [Architecture](docs/architecture.md) | Follow the game loop, movement checks and resource lifetimes           |
