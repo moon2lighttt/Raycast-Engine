@@ -207,7 +207,7 @@ typedef struct {
 
 static void drawBarrel(Framebuffer *framebuffer, Projection s,
                        const double *wallDepth) {
-  const double barrelScale = 0.8;
+  const double barrelScale = 0.75;
 
   double wallHeight = SCREEN_HEIGHT / s.depth;
   double size = wallHeight * barrelScale;
