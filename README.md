@@ -1,14 +1,13 @@
 # Raycast Engine
 
 <p align="center">
-  <a href="docs/media/Raycast-Engine-Demo.mp4">
-    <img src="docs/images/raycast-engine.webp" width="500"
-         alt="A wooden barrel and blue brick pillars in the first level">
-  </a>
+    <img src="docs/images/raycast-engine.webp" alt="Raycast Engine" width="500">
 </p>
 
 <p align="center">
-  <a href="docs/media/Raycast-Engine-Demo.mp4">Watch the gameplay demo (1:30, MP4)</a>
+  <a href="docs/media/Raycast-Engine-Demo.mp4">
+    Watch the gameplay demo (1:30, MP4)
+  </a>
 </p>
 
 Raycast Engine is a first-person software renderer written in **C11**. It turns a text map into a 640 × 480 scene on the CPU. SDL2 handles input and displays the finished frame. An optional x86-64 assembly routine draws short wall columns.
@@ -23,10 +22,10 @@ For **Windows x64**, follow the [MSYS2 UCRT64 guide](docs/windows.md). The Windo
 
 On macOS or Linux, install Git, a C11 compiler, CMake and the SDL2 development files. The commands below use a single-configuration generator such as Unix Makefiles or Ninja.
 
-| Platform | Install dependencies |
-|---|---|
-| macOS with Homebrew and Xcode Command Line Tools | `brew install cmake sdl2` |
-| Debian or Ubuntu | `sudo apt install git build-essential cmake libsdl2-dev` |
+| Platform                                         | Install dependencies                                     |
+| ------------------------------------------------ | -------------------------------------------------------- |
+| macOS with Homebrew and Xcode Command Line Tools | `brew install cmake sdl2`                                |
+| Debian or Ubuntu                                 | `sudo apt install git build-essential cmake libsdl2-dev` |
 
 ```bash
 git clone https://github.com/moon2lighttt/Raycast-Engine.git
@@ -56,12 +55,12 @@ Run `./build/raycast-engine` to open the first level. To start elsewhere, pass o
 ./build/raycast-engine assets/maps/level02.map
 ```
 
-| Map | Size | What to try |
-|---|---:|---|
+| Map                                    |    Size | What to try                                                                                           |
+| -------------------------------------- | ------: | ----------------------------------------------------------------------------------------------------- |
 | [level01.map](assets/maps/level01.map) | 24 × 24 | Turn slightly left to face the nearest of seven barrels. Walk around it and explore the blue pillars. |
-| [level02.map](assets/maps/level02.map) | 51 × 26 | Walk past the red pillars and look down the long corridors. |
-| [secret.map](assets/maps/secret.map) | 10 × 9 | Compare the shading on two perpendicular walls with the same texture. |
-| [barrels.map](tests/maps/barrels.map) | 12 × 9 | Try the collision test room described below. |
+| [level02.map](assets/maps/level02.map) | 51 × 26 | Walk past the red pillars and look down the long corridors.                                           |
+| [secret.map](assets/maps/secret.map)   |  10 × 9 | Compare the shading on two perpendicular walls with the same texture.                                 |
+| [barrels.map](tests/maps/barrels.map)  |  12 × 9 | Try the collision test room described below.                                                          |
 
 Run `./build/raycast-engine tests/maps/barrels.map`. Hold `W` until the barrel stops you. Release `W`, step right with `D` and walk forward again. The green wall hides part of the second barrel until you move sideways.
 
@@ -83,10 +82,10 @@ Run the automated checks after building. They do not open a window.
 (cd build && ctest --output-on-failure)
 ```
 
-| Test | When it runs | What it checks |
-|---|---|---|
-| [barrel_collision](tests/test_collision.c) | Every build | Spawn clearance, running, sliding, grazing contact and the wall ray behind a barrel |
-| [column_equivalence](tests/bench_column.c) | Builds with assembly | C and assembly write identical pixels for clipped, shaded and boundary cases |
+| Test                                       | When it runs         | What it checks                                                                      |
+| ------------------------------------------ | -------------------- | ----------------------------------------------------------------------------------- |
+| [barrel_collision](tests/test_collision.c) | Every build          | Spawn clearance, running, sliding, grazing contact and the wall ray behind a barrel |
+| [column_equivalence](tests/bench_column.c) | Builds with assembly | C and assembly write identical pixels for clipped, shaded and boundary cases        |
 
 On x86-64 Linux and macOS, the default build uses assembly for wall columns up to 32 pixels tall and C for taller columns. Native ARM64 and Windows targets use C for every column. The floor, ceiling and sprites always use C.
 
