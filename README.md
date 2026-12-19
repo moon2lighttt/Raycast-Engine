@@ -6,11 +6,7 @@
 
 Raycast Engine is a first-person software renderer written in **C11**. It turns a text map into a 640 × 480 scene on the CPU. SDL2 handles input and displays the finished frame. An optional x86-64 assembly routine draws short wall columns.
 
-<p align="left">
-  <a href="docs/media/Raycast-Engine-Demo.mp4">
-    Watch the gameplay demo
-  </a>
-</p>
+[Download the gameplay demo (MP4, 1:30, 19.6 MiB)](https://raw.githubusercontent.com/moon2lighttt/Raycast-Engine/main/docs/media/Raycast-Engine-Demo.mp4)
 
 The video shows a continuous run through `level01.map` on macOS. Watch the player approach a barrel at **0:07**, enter the room with three barrels at **0:35** and find the custom wall panel at **1:01**.
 
