@@ -4,17 +4,11 @@
     <img src="docs/images/raycast-engine.webp" alt="Raycast Engine" width="500">
 </p>
 
-<p align="center">
-  <a href="docs/media/Raycast-Engine-Demo.mp4">
-    Watch the gameplay demo (1:30, MP4)
-  </a>
-</p>
-
 Raycast Engine is a first-person software renderer written in **C11**. It turns a text map into a 640 × 480 scene on the CPU. SDL2 handles input and displays the finished frame. An optional x86-64 assembly routine draws short wall columns.
 
 <p align="left">
   <a href="docs/media/Raycast-Engine-Demo.mp4">
-    Watch the gameplay demo (1:30, MP4)
+    Watch the gameplay demo
   </a>
 </p>
 
