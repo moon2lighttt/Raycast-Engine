@@ -40,7 +40,7 @@ static void initPlanes(void) {
       else if (u == 31 || v == 15)
         gray -= 32;
 
-      floorTile.pixels[y][x] = 0xFF000000u | (gray * 0x010101u);
+      floorTile.pixels[y][x] = 0xFF000000u | ((uint32_t)gray * 0x010101u);
 
       // Ceiling
       int wave = (int)(2 * sin(x * 0.098175 + row));
@@ -56,8 +56,10 @@ static void initPlanes(void) {
       else if (v == 15)
         wood -= 36;
 
-      ceilingTile.pixels[y][x] = 0xFF000000u | ((wood * 75 / 100) << 16) |
-                                 ((wood * 45 / 100) << 8) | (wood * 25 / 100);
+      uint32_t red = (uint32_t)(wood * 75 / 100);
+      uint32_t green = (uint32_t)(wood * 45 / 100);
+      uint32_t blue = (uint32_t)(wood * 25 / 100);
+      ceilingTile.pixels[y][x] = 0xFF000000u | (red << 16) | (green << 8) | blue;
     }
   }
 }

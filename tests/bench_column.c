@@ -69,7 +69,8 @@ static double measure(ColumnFn *draw, int limit, int frames) {
   clock_t begin = clock();
   for (int i = 0; i < frames; ++i)
     drawScene(draw, &result, i, limit);
-  return 1e6 * (clock() - begin) / CLOCKS_PER_SEC / frames;
+  double elapsed = (double)(clock() - begin) / (double)CLOCKS_PER_SEC;
+  return 1e6 * elapsed / frames;
 }
 
 static int compare(const void *a, const void *b) {
@@ -97,8 +98,8 @@ static void benchmark(int limit, int frames) {
 }
 
 int main(int argc, char **argv) {
-  for (int y = 0; y < TEX_SIZE; ++y)
-    for (int x = 0; x < TEX_SIZE; ++x)
+  for (uint32_t y = 0; y < TEX_SIZE; ++y)
+    for (uint32_t x = 0; x < TEX_SIZE; ++x)
       texture.pixels[y][x] = 0xff000000u | (y * 0x30101u + x * 0x103u);
 
   if (!checkColumns())

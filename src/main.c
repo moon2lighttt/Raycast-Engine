@@ -9,9 +9,6 @@
 #include "renderer.h"
 #include "vec2.h"
 
-// Define a macro to convert a hex color value to an ARGB format
-#define RGB(hex) (0xFF000000u | (hex))
-
 static int runGame(const Map *map, Vec2 spawn) {
   Player player;
 
@@ -76,9 +73,8 @@ static int runGame(const Map *map, Vec2 spawn) {
   }
 
   int status = EXIT_SUCCESS;
-  bool debugMode = false;
 
-  const Uint64 frequency = SDL_GetPerformanceFrequency();
+  const double frequency = (double)SDL_GetPerformanceFrequency();
   Uint64 previous = SDL_GetPerformanceCounter();
 
   bool mouseEnabled = SDL_SetRelativeMouseMode(SDL_TRUE) == 0;
@@ -109,8 +105,7 @@ static int runGame(const Map *map, Vec2 spawn) {
     playerUpdate(&player, map, &input, deltaTime);
 
     // Render
-    renderFrame(&framebuffer, map, &player, debugMode);
-    debugMode = false;
+    renderFrame(&framebuffer, map, &player, false);
 
     // Present
     if (SDL_BlitSurface(frame, NULL, screenSurface, NULL) < 0 ||
