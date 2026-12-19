@@ -37,6 +37,21 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(${PROJECT_NAME} PRIVATE m)
 endif()
 
+enable_testing()
+add_executable(test_collision
+    tests/test_collision.c
+    src/map.c
+    src/player.c
+    src/raycast.c
+)
+target_include_directories(test_collision PRIVATE include)
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(test_collision PRIVATE m)
+endif()
+add_test(NAME barrel_collision
+    COMMAND test_collision "${CMAKE_CURRENT_SOURCE_DIR}/tests/maps/barrels.map"
+)
+
 # Detect target architecture
 set(RAYCAST_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
 
@@ -78,8 +93,6 @@ if(RAYCAST_USE_ASM
     target_compile_definitions(bench_column
         PRIVATE RAYCAST_USE_ASM
     )
-
-    enable_testing()
 
     add_test(
         NAME column_equivalence
