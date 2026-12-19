@@ -2,7 +2,7 @@
 
 # Trace one ray through the map
 
-The player starts on [`panel.map`](../assets/maps/panel.map) at $P=(5.5,4.5)$ facing left. X increases to the right and Y increases downward. Cell indices start at zero. We will trace **column 120** of a 640-pixel screen and find the exact point where its ray hits a wall.
+The player starts on [`secret.map`](../assets/maps/secret.map) at $P=(5.5,4.5)$ facing left. X increases to the right and Y increases downward. Cell indices start at zero. We will trace **column 120** of a 640-pixel screen and find the exact point where its ray hits a wall.
 
 ## 1. Build the camera plane
 
@@ -60,9 +60,9 @@ DDA compares `sideX` and `sideY`, saves the smaller value in `hit.t`, and advanc
 | 4 | X = 3 | 2.5000 | (2, 3) | 0 |
 | 5 | X = 2 | 3.5000 | (1, 3) | 0 |
 | 6 | Y = 3 | 3.6364 | (1, 2) | 0 |
-| 7 | X = 1 | 4.5000 | (0, 2) | 1 |
+| 7 | X = 1 | 4.5000 | (0, 2) | 5 |
 
-The first wall has `wallId = 1` and `side = SIDE_X`. The ray hits $H(4.5)=(1,2.64375)$. The boundary is at $X=1$, and the wall cell immediately to its left has index 0.
+The first wall has `wallId = 5` and `side = SIDE_X`. The ray hits $H(4.5)=(1,2.64375)$. The boundary is at $X=1$, and the wall cell immediately to its left has index 0.
 
 A `B` marker never ends this traversal. [The map loader](maps.md#tile-reference) puts its position in a separate list and returns `MAP_EMPTY` for the cell. The ray can therefore reach the wall behind a barrel.
 

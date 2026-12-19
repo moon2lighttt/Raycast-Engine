@@ -82,7 +82,6 @@ The second row of [the invalid map](../assets/maps/error.map) reads `2PP1`. The 
 |---|---:|---|---:|
 | [level01.map](../assets/maps/level01.map) | 24 × 24 | (22, 12) | 7 |
 | [level02.map](../assets/maps/level02.map) | 51 × 26 | (46, 4) | 0 |
-| [panel.map](../assets/maps/panel.map) | 10 × 9 | (5, 4) | 0 |
 | [secret.map](../assets/maps/secret.map) | 10 × 9 | (5, 4) | 0 |
 | [barrels.map](../tests/maps/barrels.map) | 12 × 9 | (8, 4) | 2 |
 | [error.map](../assets/maps/error.map) | 4 × 3 | Duplicate spawn | 0 |

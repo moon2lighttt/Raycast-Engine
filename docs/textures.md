@@ -45,9 +45,9 @@ Wall IDs start at 1, so `hit.wallId = 5` selects `walls[4]`. The base colors bel
 
 ## Prepare a barrel sprite
 
-Draw on a 64 × 64 transparent canvas. Center the barrel horizontally and place its base at the bottom. Keep the margins when exporting. The [sprite renderer](sprites.md#keep-the-base-on-the-floor) scales the entire canvas to 80% of the projected wall height.
+Draw on a 64 × 64 transparent canvas. Center the barrel horizontally and place its base at the bottom. Keep the margins when exporting. The [sprite renderer](sprites.md#keep-the-base-on-the-floor) scales the entire canvas to 75% of the projected wall height.
 
-The bundled sprite spans 42 of the 64 columns at its widest point. With a scale of 0.8, half its visible width is about `0.8 × 42 / 64 / 2 ≈ 0.26` cells. If you change the artwork or scale, review `barrelRadius` in [player.c](../src/player.c) and the [collision test](../tests/test_collision.c). The engine uses a fixed radius.
+The renderer uses `barrelScale = 0.75` for the entire texture, including transparent pixels. Movement uses a separate `barrelRadius = 0.20` cells in [player.c](../src/player.c). Changing the artwork or the rendering scale leaves the [collision radius](architecture.md#movement-and-collisions) unchanged.
 
 The loader accepts 24-bit BMPs, which have no alpha channel. Reserve **pure magenta (`#FF00FF`)** for transparency. When `drawBarrel` reads `0xFFFF00FF`, it leaves the existing framebuffer pixel untouched. Black and every other color remain visible. Walls do not use this color key.
 
@@ -69,7 +69,7 @@ Check for `64 x 64 x 24`. To use the result, replace `assets/textures/barrel.bmp
 1. Back up the [original BMP](../assets/textures/secret_panel.bmp) if you want to restore it later.
 2. Export a **64 × 64** image as an uncompressed 24-bit BMP with bottom-up rows.
 3. Save it as `assets/textures/secret_panel.bmp`.
-4. From the repository root, run `./build/raycast-engine assets/maps/panel.map`. Turn left by a quarter turn to see three adjacent `5` tiles.
+4. From the repository root, run `./build/raycast-engine assets/maps/secret.map`. All walls in that room use tile `5`.
 
 [`textureLoadBMP`](../src/texture.c) decodes into a temporary structure. It updates `walls[4]` only after the entire file has been read successfully and the stream has closed without error. On failure, the renderer prints a warning and keeps the procedural brick texture.
 

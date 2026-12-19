@@ -1,36 +1,42 @@
 # Raycast Engine
 
 <p align="center">
-  <img src="docs/images/raycast-engine.webp"
-       alt="Raycast Engine"
-       width="500">
+  <a href="docs/media/Raycast-Engine-Demo.mp4">
+    <img src="docs/images/raycast-engine.webp" width="500"
+         alt="A wooden barrel and blue brick pillars in the first level">
+  </a>
 </p>
 
-[Watch the demo](docs/media/Raycast-Engine-Demo.mp4)
+<p align="center">
+  <a href="docs/media/Raycast-Engine-Demo.mp4">Watch the gameplay demo (1:30, MP4)</a>
+</p>
 
-A first-person software renderer written in **C11** with **SDL2**. The CPU draws a 640 × 480 scene from a text map. It casts rays through a grid for the walls, projects textures onto the floor and ceiling, and draws barrel sprites that can disappear behind corners. Barrels block movement, so you can walk around them or slide past their edges.
+Raycast Engine is a first-person software renderer written in **C11**. It turns a text map into a 640 × 480 scene on the CPU. SDL2 handles input and displays the finished frame. An optional x86-64 assembly routine draws short wall columns.
 
-[Build and run](#build-and-run) · [Choose a map](#choose-a-map) · [Build a room](docs/maps.md) · [Trace a ray](docs/raycasting.md) · [Compare C and assembly](docs/benchmarks.md)
+The video shows a continuous run through `level01.map` on macOS. Watch the player approach a barrel at **0:07**, enter the room with three barrels at **0:35** and find the custom wall panel at **1:01**.
+
+[Build and run](#build-and-run) · [Windows setup](docs/windows.md) · [Controls](#controls) · [Maps](#choose-a-map) · [Tests](#tests-and-benchmarks) · [Documentation](#documentation)
 
 ## Build and run
 
-You need a C11 compiler, CMake and the SDL2 development files. On **Windows x64**, follow the [MSYS2 UCRT64 guide](docs/windows.md). On macOS and Linux, use the commands below with a single-configuration generator such as Ninja or Unix Makefiles.
+For **Windows x64**, follow the [MSYS2 UCRT64 guide](docs/windows.md). The Windows build has been cross-compiled. A native Windows run is still unverified.
 
-| Platform                                             | Install dependencies                                 |
-| ---------------------------------------------------- | ---------------------------------------------------- |
-| macOS with Homebrew and the Xcode command line tools | `brew install cmake sdl2`                            |
-| Debian or Ubuntu                                     | `sudo apt install build-essential cmake libsdl2-dev` |
+On macOS or Linux, install Git, a C11 compiler, CMake and the SDL2 development files. The commands below use a single-configuration generator such as Unix Makefiles or Ninja.
+
+| Platform | Install dependencies |
+|---|---|
+| macOS with Homebrew and Xcode Command Line Tools | `brew install cmake sdl2` |
+| Debian or Ubuntu | `sudo apt install git build-essential cmake libsdl2-dev` |
 
 ```bash
 git clone https://github.com/moon2lighttt/Raycast-Engine.git
 cd Raycast-Engine
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
-(cd build && ctest --output-on-failure)
 ./build/raycast-engine
 ```
 
-Run the executable **from the repository root**. The engine looks for maps and textures relative to the current working directory. The default level needs [barrel.bmp](assets/textures/barrel.bmp). If [secret_panel.bmp](assets/textures/secret_panel.bmp) fails to load, the engine uses procedural brickwork for wall 5.
+Run the executable **from the repository root**. The map and texture paths are relative to the current working directory. Maps with barrels require [barrel.bmp](assets/textures/barrel.bmp). If [secret_panel.bmp](assets/textures/secret_panel.bmp) fails to load, the engine uses generated bricks for wall 5.
 
 ## Controls
 
@@ -44,22 +50,22 @@ Run the executable **from the repository root**. The engine looks for maps and t
 
 ## Choose a map
 
-The engine opens `level01.map` by default. Pass a map path as the only argument to start elsewhere.
+Run `./build/raycast-engine` to open the first level. To start elsewhere, pass one map path.
 
 ```bash
 ./build/raycast-engine assets/maps/level02.map
 ```
 
-| Map                                    | Size in cells | What to look for                                                                                                             |
-| -------------------------------------- | ------------: | ---------------------------------------------------------------------------------------------------------------------------- |
-| [level01.map](assets/maps/level01.map) |       24 × 24 | Seven barrels, blue brick pillars and a panel in the green wall. Turn slightly left at the start to face the nearest barrel. |
-| [level02.map](assets/maps/level02.map) |       51 × 26 | Rows of red pillars near the spawn and a single panel in the blue corridor at the bottom of the map.                         |
-| [panel.map](assets/maps/panel.map)     |        10 × 9 | Turn left by a quarter turn to see three adjacent panels.                                                                    |
-| [secret.map](assets/maps/secret.map)   |        10 × 9 | Every wall uses the same BMP. Turn a corner to compare the shading on adjacent faces.                                        |
+| Map | Size | What to try |
+|---|---:|---|
+| [level01.map](assets/maps/level01.map) | 24 × 24 | Turn slightly left to face the nearest of seven barrels. Walk around it and explore the blue pillars. |
+| [level02.map](assets/maps/level02.map) | 51 × 26 | Walk past the red pillars and look down the long corridors. |
+| [secret.map](assets/maps/secret.map) | 10 × 9 | Compare the shading on two perpendicular walls with the same texture. |
+| [barrels.map](tests/maps/barrels.map) | 12 × 9 | Try the collision test room described below. |
 
-To try the collision shown at **00:13** in the demo, run `./build/raycast-engine tests/maps/barrels.map`. Hold `W` until the first barrel stops you, step right with `D` and continue forward. The demo uses scripted input and adds a map and key display alongside the engine's output.
+Run `./build/raycast-engine tests/maps/barrels.map`. Hold `W` until the barrel stops you. Release `W`, step right with `D` and walk forward again. The green wall hides part of the second barrel until you move sideways.
 
-Edit a map and restart the program to try a new layout. The [map guide](docs/maps.md) includes a room with two barrels and an example of a [loader diagnostic](docs/maps.md#read-a-diagnostic).
+To create your own level, [edit a copy of the test room](docs/maps.md#a-playable-example) and restart the program. [error.map](assets/maps/error.map) deliberately contains two player spawns to demonstrate [loader diagnostics](docs/maps.md#read-a-diagnostic).
 
 ## How a frame takes shape
 
@@ -67,28 +73,33 @@ Edit a map and restart the program to try a new layout. The [map guide](docs/map
 2. **Walls.** A Digital Differential Analyzer (DDA) steps through the grid for each screen column. The renderer draws a vertical texture strip and saves the wall depth.
 3. **Sprites.** The renderer draws barrels from far to near. A depth test hides the parts behind walls. Transparent pixels leave the scene underneath visible.
 
-SDL2 presents the completed framebuffer. To follow the calculations, [trace column 120](docs/raycasting.md) on `panel.map`, [calculate the color of pixel (120, 190)](docs/rendering.md#select-texture-rows), or [see how a wall hides half a barrel](docs/sprites.md).
+SDL2 presents the completed framebuffer. To follow the calculations, [trace column 120](docs/raycasting.md) on [secret.map](assets/maps/secret.map), [calculate the color of pixel (120, 190)](docs/rendering.md#select-texture-rows), or [see how a wall hides half a barrel](docs/sprites.md).
 
-## Optional x86-64 assembly
+## Tests and benchmarks
 
-On x86-64 Linux and macOS, the default build uses [assembly](asm/column_x86_64.S) for wall columns up to 32 pixels tall and C for taller columns. Native ARM64 and Windows builds use C for all columns. The floor, ceiling and sprites always use C.
-
-If CMake prints `Wall columns: C + x86-64 ASM`, run the equivalence test and the benchmark from the repository root.
+Run the automated checks after building. They do not open a window.
 
 ```bash
 (cd build && ctest --output-on-failure)
-./build/bench_column
 ```
 
-To force the C implementation, use a separate build directory.
+| Test | When it runs | What it checks |
+|---|---|---|
+| [barrel_collision](tests/test_collision.c) | Every build | Spawn clearance, running, sliding, grazing contact and the wall ray behind a barrel |
+| [column_equivalence](tests/bench_column.c) | Builds with assembly | C and assembly write identical pixels for clipped, shaded and boundary cases |
+
+On x86-64 Linux and macOS, the default build uses assembly for wall columns up to 32 pixels tall and C for taller columns. Native ARM64 and Windows targets use C for every column. The floor, ceiling and sprites always use C.
+
+If CMake prints `Wall columns: C + x86-64 ASM`, run `./build/bench_column` for timings. The [benchmark guide](docs/benchmarks.md) also explains how to compare 1,440 complete frames on Linux. On Apple Silicon, you can [run the standalone benchmark under Rosetta](docs/assembly.md#apple-silicon).
+
+To force C on a supported x86-64 target, use a separate build directory.
 
 ```bash
 cmake -S . -B build/c-only -DCMAKE_BUILD_TYPE=Release -DRAYCAST_USE_ASM=OFF
 cmake --build build/c-only --parallel
+(cd build/c-only && ctest --output-on-failure)
 ./build/c-only/raycast-engine
 ```
-
-On Apple Silicon, you can [run the standalone benchmark under Rosetta](docs/assembly.md#apple-silicon).
 
 ## Documentation
 

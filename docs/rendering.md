@@ -2,7 +2,7 @@
 
 # From a scanline to a finished frame
 
-In the [raycasting example](raycasting.md), the ray for `x = 120` hits wall 1 at $(1,2.64375)$ with depth $t=4.5$. We can now predict the values that the [renderer](../src/renderer.c) writes to the framebuffer.
+In the [raycasting example](raycasting.md), the ray for `x = 120` hits wall 5 on [secret.map](../assets/maps/secret.map) at $(1,2.64375)$ with depth $t=4.5$. We can now predict the values that the [renderer](../src/renderer.c) writes to the framebuffer.
 
 ## Cast the floor and ceiling
 
@@ -63,13 +63,13 @@ Here $T\approx186.667$, $s=0.6$, and $p_0\approx0.5$. On each iteration, [`drawC
 | Screen row | Wall texture row or surface | ARGB8888 value |
 |---:|---|---|
 | 186 | Wood ceiling | `0xFF452917` |
-| 187 | 0 | `0xFF302A32` |
-| 188 | 1 | `0xFFCE988E` |
-| **190** | **2** | **`0xFF9C311C`** |
-| 292 | 63 | `0xFFCE988E` |
+| 187 | 0 | `0xFFF7F7F7` |
+| 188 | 1 | `0xFFF7F7F7` |
+| **190** | **2** | **`0xFFF3F0ED`** |
+| 292 | 63 | `0xFFDAD7D3` |
 | 293 | Stone floor | `0xFF202020` |
 
-For pixel (120, 190), three steps have elapsed since row 187. The texture position is $0.5+3\cdot0.6=2.3$, so the renderer reads row 2 of the red brick texture.
+For pixel (120, 190), three steps have elapsed since row 187. The texture position is $0.5+3\cdot0.6=2.3$, so the renderer reads row 2, column 41 of the bundled [panel texture](../assets/textures/secret_panel.bmp). Replacing the BMP changes these wall colors while the projected rows stay the same.
 
 ## Clip a nearby wall
 

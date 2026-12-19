@@ -8,7 +8,7 @@
 
 Only the innermost wall strip loop has an assembly implementation. Both builds run [floor and ceiling casting](rendering.md#cast-the-floor-and-ceiling), DDA, texture selection and [sprite drawing](sprites.md) in C. The renderer saves `wallDepth[x]` before it selects a column function. The sprite pass therefore reads the same depth buffer in either build.
 
-For example, the [106-pixel wall strip](rendering.md#project-the-wall) in `panel.map` uses C. A distant wall at depth 16 projects to 30 pixels and uses assembly in a supported build. A 30-pixel barrel still uses `drawBarrel` in C.
+For example, the [106-pixel wall strip](rendering.md#project-the-wall) in [secret.map](../assets/maps/secret.map) uses C. A distant wall at depth 16 projects to 30 pixels and uses assembly in a supported build. A 30-pixel barrel still uses `drawBarrel` in C.
 
 ## Three decisions determine which code runs
 

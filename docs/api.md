@@ -2,7 +2,7 @@
 
 # Function reference
 
-Include the appropriate header from `include/` to use a module. Functions marked *internal* are local to their source file. The game, benchmark, and optional frame comparison have separate entry points.
+Include the appropriate header from `include/` to use a module. Functions marked *internal* are local to their source file. The game, collision test, benchmark and optional frame comparison each have their own entry point.
 
 ## Application and input
 
@@ -90,6 +90,12 @@ typedef void ColumnFn(uint32_t rows[][SCREEN_WIDTH], const Texture *tex, int x,
 | `readBMP(file, tex)` · internal | Validates the header, reads bottom-up rows, and converts BGR to ARGB8888. |
 | `read16(p)` / `read32(p)` · internal | Decode unsigned little-endian integers from two or four bytes. |
 
+## Collision test
+
+[Test room](../tests/maps/barrels.map) · [test_collision.c](../tests/test_collision.c)
+
+`main` loads the test room and frees it after `checkMovement(map, spawn)` returns. The test checks both barrel centers, the 0.38-cell clearance, sliding, the largest running step, and an axis step whose endpoints are clear but whose path clips the barrel. It also checks that the central ray reaches the wall behind the sprite. A failed check prints a source line and the failed expression.
+
 ## Benchmarks
 
 [bench_column.c](../tests/bench_column.c) · [Method and measurements](benchmarks.md)
@@ -103,4 +109,4 @@ typedef void ColumnFn(uint32_t rows[][SCREEN_WIDTH], const Texture *tex, int x,
 | `compare(a, b)` · internal | Compares two `double` values for `qsort`. |
 | `benchmark(limit, frames)` · internal | Alternates the implementations and reports median times and their ratio. |
 
-The optional [frame comparison](benchmarks.md#2-count-assembly-calls-in-real-frames) has a separate `main` that calls `checkMap` for each of the four playable maps in `assets/maps/`. It loads the barrel bitmap when the map needs it. `__wrap_drawColumnAsm` directs calls to C or counts and forwards them to the assembly implementation.
+The optional [frame comparison](benchmarks.md#2-count-assembly-calls-in-real-frames) has a separate [entry point](../tests/check_frames.c) that calls `checkMap` for the three playable levels in `assets/maps/` and the collision room in `tests/maps/`. It loads the barrel bitmap when the map needs it. `__wrap_drawColumnAsm` directs calls to C or counts and forwards them to the assembly implementation.

@@ -2,6 +2,9 @@
 
 # Build and run on Windows x64
 
+> [!NOTE]
+> The engine and the collision test have been cross-compiled for Windows x64. Neither executable has been tested on a native Windows system.
+
 Use the **MSYS2 UCRT64** terminal for all commands on this page. The build produces a native Windows executable. The [assembly routine](assembly.md) follows the System V x86-64 calling convention, so Windows builds use the C implementation for every wall column.
 
 ## 1. Install the toolchain

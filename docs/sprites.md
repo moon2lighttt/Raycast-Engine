@@ -35,11 +35,11 @@ The renderer skips objects with $z\leq0.05$ before dividing by depth. The side c
 At depth $z$, a unit wall projects to $H=480/z$ pixels. In `drawBarrel`, `barrelScale` sets the size of the square texture canvas relative to this wall. The bottom of the canvas stays at the floor line as the scale changes.
 
 $$
-S=0.8H,\qquad L=x_{\mathrm{center}}-S/2,\qquad
+S=0.75H,\qquad L=x_{\mathrm{center}}-S/2,\qquad
 T=(480+H)/2-S
 $$
 
-The near canvas is 192 pixels wide and starts at $(224,168)$. Its bottom edge is at 360. The far canvas is 64 pixels wide with a bottom edge at 280. Transparent margins make the painted object smaller than the canvas. Keep the base of the artwork at the bottom of the image to avoid a visible gap above the floor.
+The near canvas is 180 pixels wide and starts at $(230,180)$. Its bottom edge is at 360. The far canvas is 60 pixels wide with a bottom edge at 280. Transparent margins make the painted object smaller than the canvas. Keep the base of the artwork at the bottom of the image to avoid a visible gap above the floor.
 
 ## Test each column against the wall
 
