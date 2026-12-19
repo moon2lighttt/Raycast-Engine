@@ -317,10 +317,6 @@ void renderFrame(Framebuffer *framebuffer, const Map *map, const Player *player,
 
     wallDepth[x] = hit.t;
 
-    if (hit.wallId <= MAP_EMPTY || hit.wallId > WALL_COUNT || hit.t <= 0.0) {
-      continue;
-    }
-
     int texX = textureX(player->position, rayDir, hit);
 
     // Draw the wall column for the current x-coordinate

@@ -16,7 +16,7 @@
     shl eax, 8
     mov eax, DWORD PTR [rsi+rax]
 
-    .if \shade 
+    .if \shade
         shr eax, 1
         and eax, 0x007F7F7F
         or eax, 0xFF000000
@@ -32,9 +32,9 @@
 
 #ifndef __APPLE__
 .type COLUMN, @function
-#endif 
+#endif
 
-COLUMN: 
+COLUMN:
     test ecx, ecx
     jle 3f
 
@@ -48,9 +48,9 @@ COLUMN:
     jnz 2f
 
     column_loop 0
-2: 
+2:
     column_loop 1
-3: 
+3:
     ret
 
 #ifndef __APPLE__

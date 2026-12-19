@@ -8,18 +8,15 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 find_package(SDL2 REQUIRED)
 
-add_executable(${PROJECT_NAME})
-
-target_sources(${PROJECT_NAME}
-    PRIVATE 
-        src/main.c
-        src/input.c
-        src/map.c
-        src/player.c
-        src/raycast.c
-        src/renderer.c
-        src/texture.c
-        src/column.c
+add_executable(${PROJECT_NAME}
+    src/main.c
+    src/input.c
+    src/map.c
+    src/player.c
+    src/raycast.c
+    src/renderer.c
+    src/texture.c
+    src/column.c
 )
 
 target_include_directories(${PROJECT_NAME}
@@ -28,8 +25,8 @@ target_include_directories(${PROJECT_NAME}
         ${SDL2_INCLUDE_DIRS}
 )
 
-target_link_libraries(${PROJECT_NAME} 
-    PRIVATE 
+target_link_libraries(${PROJECT_NAME}
+    PRIVATE
         ${SDL2_LIBRARIES}
 )
 

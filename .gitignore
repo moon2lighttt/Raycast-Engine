@@ -1,4 +1,4 @@
-# Cmake build directory 
+# CMake build directories
 build/
 build-*/
 cmake-build-*/
